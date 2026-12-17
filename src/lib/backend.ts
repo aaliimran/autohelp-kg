@@ -1,6 +1,6 @@
 import { mockBackend } from './mockBackend';
 import type { CounterKind } from './negotiation';
-import type { Draft, LatLng, Offer, Order } from './types';
+import type { Draft, LatLng, Offer, Order, Place } from './types';
 
 /** What a provider answers. `askPrice` means the customer did not propose a price. */
 export interface Reply { kind: CounterKind | 'askPrice'; price: number }
@@ -17,6 +17,8 @@ export interface Backend {
   verifyCode(phone: string, code: string): Promise<void>;
   /** Creates an order in the `searching` state and assigns its id. */
   createOrder(draft: Draft): Promise<Order>;
+  /** Places matching a text, nearest to `near` first. Resolves with an empty list when nothing is found or the service is down. */
+  searchPlaces(query: string, near: LatLng): Promise<Place[]>;
   /** A driving route between two points. Resolves with a straight line when no route is available. */
   route(from: LatLng, to: LatLng): Promise<LatLng[]>;
   /** Providers answer an open order one by one. Returns a function that stops listening. */

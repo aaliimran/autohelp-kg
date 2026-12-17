@@ -1,12 +1,13 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { BadgeCheck, Car, Clock, Heart, MessageCircle, Phone, UserX, Wallet } from 'lucide-react';
 import { Avatar, Button, card, CopyButton, cx, EmptyState, IconButton, PageHeader, Rating } from '../components/ui';
-import { providerById } from '../lib/data';
+import { PLACES, providerById } from '../lib/data';
+import { estimateTrip } from '../lib/geo';
 import { useStore } from '../lib/store';
 
 export default function ProviderProfile() {
   const { id = '' } = useParams();
-  const { t, money, order, favorites, toggleFavorite, acceptOffer } = useStore();
+  const { t, money, order, pickup, favorites, toggleFavorite, acceptOffer } = useStore();
   const navigate = useNavigate();
   const provider = providerById(id);
 
@@ -17,7 +18,7 @@ export default function ProviderProfile() {
   const fav = favorites.includes(id);
   const rows = [
     { icon: Car, label: t('vehicle'), value: order && order.service !== 'tow' ? provider.van : provider.tow },
-    { icon: Clock, label: t('eta'), value: `${offer?.eta ?? provider.eta} ${t('min')}` },
+    { icon: Clock, label: t('eta'), value: `${offer?.eta ?? estimateTrip(provider, pickup ?? PLACES[0]).eta} ${t('min')}` },
     { icon: Wallet, label: t('price'), value: offer ? money(order?.agreed && order.providerId === id ? order.agreed : offer.price) : '—' },
   ];
 

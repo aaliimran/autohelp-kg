@@ -1,5 +1,7 @@
 import type { Backend, Reply } from './backend';
 import { MIN_PRICE_SHARE, PROVIDERS, serviceById } from './data';
+import { estimateTrip } from './geo';
+import { searchPlaces } from './geocoding';
 import { counterOffer } from './negotiation';
 import { loadPersisted, savePersisted } from './persist';
 import { fetchRoute } from './routing';
@@ -41,13 +43,15 @@ export const mockBackend: Backend = {
 
   route: fetchRoute,
 
+  searchPlaces,
+
   watchOffers(order, onOffer) {
     const service = serviceById(order.service)!;
     if (order.price < service.base * MIN_PRICE_SHARE) return () => {};
     // Providers that already answered are skipped, so a reload doesn't reset negotiated prices.
     const timers = PROVIDERS.flatMap((p, i) => order.offers.some((o) => o.providerId === p.id) ? [] : [
       setTimeout(
-        () => onOffer({ providerId: p.id, price: service.offers[i], eta: p.eta, distance: p.distance }),
+        () => onOffer({ providerId: p.id, price: service.offers[i], ...estimateTrip(p, order.pickup) }),
         FIRST_OFFER_MS + i * OFFER_GAP_MS,
       ),
     ]);

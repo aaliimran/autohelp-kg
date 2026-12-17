@@ -5,7 +5,7 @@ export interface LatLng { lat: number; lng: number }
 export interface Place extends LatLng { id: string; name: string; address: string }
 
 export interface Provider extends LatLng {
-  id: string; name: string; rating: number; completed: number; distance: number; eta: number;
+  id: string; name: string; rating: number; completed: number;
   tow: string; van: string; phone: string; hue: number;
 }
 

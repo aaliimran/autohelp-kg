@@ -34,4 +34,20 @@ export function along(path: LatLng[], progress: number): { at: LatLng; rest: Lat
   return { at, rest: [at] };
 }
 
-export const midpoint = (a: LatLng, b: LatLng): LatLng => ({ lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 });
+/** Rough bounds of the area the service covers. */
+export const BISHKEK_BOUNDS = { west: 74.45, south: 42.78, east: 74.75, north: 42.97 };
+
+export const isInBishkek = (p: LatLng) =>
+  p.lng >= BISHKEK_BOUNDS.west && p.lng <= BISHKEK_BOUNDS.east && p.lat >= BISHKEK_BOUNDS.south && p.lat <= BISHKEK_BOUNDS.north;
+
+const ROAD_FACTOR = 1.3; // roads are longer than the straight line between two points
+const MINUTES_PER_KM = 3.6; // city traffic plus the time it takes to get ready
+const MIN_ETA = 3;
+
+/** Estimated road distance (km) and arrival time (minutes) for a provider driving from one point to another. */
+export function estimateTrip(from: LatLng, to: LatLng): { distance: number; eta: number } {
+  const distance = Math.round(distanceKm(from, to) * ROAD_FACTOR * 10) / 10;
+  return { distance, eta: Math.max(MIN_ETA, Math.round(distance * MINUTES_PER_KM)) };
+}
+
+export const midpoint =(a: LatLng, b: LatLng): LatLng => ({ lat: (a.lat + b.lat) / 2, lng: (a.lng + b.lng) / 2 });

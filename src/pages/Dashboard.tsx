@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Inbox, MapPin, Power, RefreshCw } from 'lucide-react';
 import { Button, card, cx, EmptyState, PageHeader, PriceStepper, Rating, Skeleton } from '../components/ui';
 import { ME_PROVIDER, PLACES } from '../lib/data';
+import { estimateTrip } from '../lib/geo';
 import { useStore } from '../lib/store';
 import type { ServiceId } from '../lib/types';
 
@@ -99,9 +100,9 @@ export default function Dashboard() {
             <Button variant="ghost" className="!min-h-10 !px-2 text-sm" onClick={() => setLoading(true)}><RefreshCw className="size-4" />{t('refresh')}</Button>
           </div>
           {own && (
-            <Request title={`${t('yourRequest')} · ${t(`s_${own.service}`)}`} address={`${own.pickup.name}, ${own.pickup.address}`} price={own.price} distance={ME_PROVIDER.distance}
+            <Request title={`${t('yourRequest')} · ${t(`s_${own.service}`)}`} address={`${own.pickup.name}, ${own.pickup.address}`} price={own.price} distance={estimateTrip(ME_PROVIDER, own.pickup).distance}
               sent={sentOwn?.price}
-              onSend={(price) => addOffer(own.id, { providerId: 'me', price, eta: ME_PROVIDER.eta, distance: ME_PROVIDER.distance }, t('msgDashOffer', { price }))} />
+              onSend={(price) => addOffer(own.id, { providerId: 'me', price, ...estimateTrip(ME_PROVIDER, own.pickup) }, t('msgDashOffer', { price }))} />
           )}
           {loading ? [0, 1].map((i) => <Skeleton key={i} className="h-40 !rounded-3xl" />) : list.map((r) => (
             <Request key={r.id} title={`${r.client} · ${t(`s_${r.service}`)}`} address={`${PLACES[r.place].name}, ${PLACES[r.place].address}`} price={r.price} distance={r.distance}

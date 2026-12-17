@@ -12,10 +12,33 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('fetchRoute', () => {
   it('asks OSRM in lng,lat order and converts the geometry to lat/lng', async () => {
-    fetchMock.mockResolvedValue(okResponse([[74.60368, 42.87607], [74.59, 42.876], [74.56982, 42.87515]]));
+    fetchMock.mockResolvedValue(okResponse([[74.604, 42.876], [74.59, 42.876], [74.57, 42.875]]));
     const path = await fetchRoute(from, to);
-    expect(path).toEqual([{ lat: 42.87607, lng: 74.60368 }, { lat: 42.876, lng: 74.59 }, { lat: 42.87515, lng: 74.56982 }]);
-    expect(fetchMock.mock.calls[0][0]).toContain('/74.60368,42.87607;74.56982,42.87515?');
+    expect(path).toEqual([from, { lat: 42.876, lng: 74.59 }, to]);
+    expect(fetchMock.mock.calls[0][0]).toContain('/74.604,42.876;74.57,42.875?');
+  });
+
+  it('never sends exact coordinates to the routing service', async () => {
+    fetchMock.mockResolvedValue(okResponse([[74.604, 42.876], [74.57, 42.875]]));
+    await fetchRoute(from, to);
+    const url = String(fetchMock.mock.calls[0][0]);
+    for (const exact of ['74.60368', '42.87607', '74.56982', '42.87515']) expect(url).not.toContain(exact);
+  });
+
+  it('starts and ends the line exactly at the real points, even though it was asked for blurred ones', async () => {
+    fetchMock.mockResolvedValue(okResponse([[74.604, 42.876], [74.59, 42.8765], [74.57, 42.875]]));
+    const path = await fetchRoute(from, to);
+    expect(path[0]).toEqual(from);
+    expect(path.at(-1)).toEqual(to);
+  });
+
+  it('gives nearby points the same cached road, with their own exact ends', async () => {
+    fetchMock.mockResolvedValue(okResponse([[74.604, 42.876], [74.59, 42.8765], [74.57, 42.875]]));
+    await fetchRoute(from, to);
+    const closeBy = { lat: 42.87612, lng: 74.60371 }; // a few metres away, same blurred point
+    const path = await fetchRoute(closeBy, to);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(path[0]).toEqual(closeBy);
   });
 
   it('remembers a route instead of asking again', async () => {

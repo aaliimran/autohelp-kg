@@ -30,12 +30,12 @@ export const PLACES: Place[] = [
 
 // Provider positions are made up, placed on real roads 1-3 km from the centre.
 export const PROVIDERS: Provider[] = [
-  { id: 'p1', name: 'Азамат Токтосунов', rating: 4.9, completed: 1240, distance: 2.1, eta: 8, tow: 'Эвакуатор Hyundai Porter II', van: 'Сервисный Honda Fit', phone: '+996 XXX XX XX 01', hue: 85, lat: 42.87681, lng: 74.58692 },
-  { id: 'p2', name: 'Нурлан Асанов', rating: 4.8, completed: 860, distance: 3.4, eta: 12, tow: 'Эвакуатор Mitsubishi Canter', van: 'Сервисный Toyota Probox', phone: '+996 XXX XX XX 02', hue: 200, lat: 42.85543, lng: 74.58655 },
-  { id: 'p3', name: 'Эрмек Садыков', rating: 4.95, completed: 2015, distance: 1.2, eta: 5, tow: 'Эвакуатор Isuzu Elf', van: 'Мастерская Ford Transit', phone: '+996 XXX XX XX 03', hue: 25, lat: 42.87434, lng: 74.618 },
+  { id: 'p1', name: 'Азамат Токтосунов', rating: 4.9, completed: 1240, tow: 'Эвакуатор Hyundai Porter II', van: 'Сервисный Honda Fit', phone: '+996 XXX XX XX 01', hue: 85, lat: 42.87681, lng: 74.58692 },
+  { id: 'p2', name: 'Нурлан Асанов', rating: 4.8, completed: 860, tow: 'Эвакуатор Mitsubishi Canter', van: 'Сервисный Toyota Probox', phone: '+996 XXX XX XX 02', hue: 200, lat: 42.85543, lng: 74.58655 },
+  { id: 'p3', name: 'Эрмек Садыков', rating: 4.95, completed: 2015, tow: 'Эвакуатор Isuzu Elf', van: 'Мастерская Ford Transit', phone: '+996 XXX XX XX 03', hue: 25, lat: 42.87434, lng: 74.618 },
 ];
 
-export const ME_PROVIDER: Provider = { id: 'me', name: 'Вы (режим исполнителя)', rating: 5, completed: 0, distance: 2.6, eta: 9, tow: 'Эвакуатор Hyundai Mighty', van: 'Сервисный Toyota Probox', phone: '+996 XXX XX XX 00', hue: 280, lat: 42.86933, lng: 74.62115 };
+export const ME_PROVIDER: Provider = { id: 'me', name: 'Вы (режим исполнителя)', rating: 5, completed: 0, tow: 'Эвакуатор Hyundai Mighty', van: 'Сервисный Toyota Probox', phone: '+996 XXX XX XX 00', hue: 280, lat: 42.86933, lng: 74.62115 };
 
 export const providerById = (id: string) => [...PROVIDERS, ME_PROVIDER].find((p) => p.id === id);
 

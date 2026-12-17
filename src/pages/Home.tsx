@@ -1,11 +1,15 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronRight, LayoutDashboard, MapPin, Phone, Search, Siren, Truck, X } from 'lucide-react';
+import { ChevronRight, LayoutDashboard, LoaderCircle, LocateFixed, MapPin, Phone, Search, Siren, Truck, X } from 'lucide-react';
 import { Logo } from '../components/Layout';
 import { Pin, UserDot } from '../components/map/markers';
 import { Button, card, CopyButton, cx, field, IconButton, Sheet, Skeleton } from '../components/ui';
+import type { Key } from '../i18n';
 import { PLACES, PROVIDERS, SERVICES, serviceById } from '../lib/data';
+import { distanceKm, estimateTrip, isInBishkek } from '../lib/geo';
 import { useStore } from '../lib/store';
+import type { Place } from '../lib/types';
+import { usePlaceSearch } from '../lib/usePlaceSearch';
 
 // The map library is large, so it loads only when a screen with a map opens.
 const MapView = lazy(() => import('../components/map/MapView'));
@@ -17,8 +21,17 @@ export default function Home() {
   const [open, setOpen] = useState(false);
   const [sos, setSos] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [locateError, setLocateError] = useState<Key | null>(null);
   const here = pickup ?? PLACES[0];
-  const results = PLACES.filter((p) => `${p.name} ${p.address}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const needle = query.trim().toLowerCase();
+  const landmarks = PLACES.filter((p) => `${p.name} ${p.address}`.toLowerCase().includes(needle));
+  const { places: found, loading: searching } = usePlaceSearch(query, here);
+  // Known landmarks first (instant), then addresses from the map data, minus the ones already listed.
+  const results: Place[] = [
+    ...landmarks,
+    ...found.filter((f) => !landmarks.some((l) => l.name.toLowerCase() === f.name.toLowerCase() || distanceKm(l, f) < 0.15)),
+  ];
 
   const urgentTow = () => {
     if (order) return navigate(order.status === 'searching' ? '/offers' : '/tracking');
@@ -27,6 +40,31 @@ export default function Home() {
     createOrder({ service: 'tow', pickup: here, destination: PLACES[6], description: t('sosDescription'), price: serviceById('tow')!.base, urgent: true })
       .then(() => navigate('/offers'))
       .catch(() => setCreating(false));
+  };
+
+  /**
+   * Uses the device position as the pickup place. It is kept in this browser only. Third-party map services
+   * see it indirectly: tile requests reveal the area on screen, and routing requests get it rounded to ~110 m.
+   */
+  const locate = () => {
+    setLocateError(null);
+    if (!navigator.geolocation) return setLocateError('locationFailed');
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocating(false);
+        const spot = { lat: coords.latitude, lng: coords.longitude };
+        if (!isInBishkek(spot)) return setLocateError('outsideBishkek');
+        setPickup({ id: 'gps', name: t('myLocation'), address: `${spot.lat.toFixed(4)}, ${spot.lng.toFixed(4)}`, ...spot });
+        setOpen(false);
+        setQuery('');
+      },
+      (error) => {
+        setLocating(false);
+        setLocateError(error.code === error.PERMISSION_DENIED ? 'locationDenied' : 'locationFailed');
+      },
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 },
+    );
   };
 
   return (
@@ -41,6 +79,11 @@ export default function Home() {
         <Search className="pointer-events-none absolute left-4 top-3.5 size-5 text-muted" />
         <input className={cx(field, 'px-12')} aria-label={t('searchPlace')} placeholder={open ? t('searchPlace') : `${here.name}, ${here.address}`}
           value={query} onChange={(e) => { setQuery(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} />
+        {!open && (
+          <IconButton label={t('useMyLocation')} className="!absolute right-1 top-0.5 !border-0 !bg-transparent" disabled={locating} onClick={locate}>
+            {locating ? <LoaderCircle className="size-5 animate-spin" /> : <LocateFixed className="size-5 text-accent" />}
+          </IconButton>
+        )}
         {open && (
           <>
             <IconButton label={t('close')} className="!absolute right-1 top-0.5 !border-0 !bg-transparent" onClick={() => { setOpen(false); setQuery(''); }}><X className="size-5" /></IconButton>
@@ -54,18 +97,20 @@ export default function Home() {
                   </button>
                 </li>
               ))}
-              {!results.length && <li className="p-4 text-sm text-muted">{t('nothingFound')}</li>}
+              {!results.length && <li className="p-4 text-sm text-muted">{searching ? t('searchingPlaces') : t('nothingFound')}</li>}
+              {!!results.length && searching && <li className="px-4 py-2 text-xs text-muted">{t('searchingPlaces')}</li>}
             </ul>
           </>
         )}
       </div>
+      {locateError && <p role="alert" className="-mt-1 mb-3 text-sm text-danger">{t(locateError)}</p>}
 
       <div className="lg:grid lg:grid-cols-[1fr_360px] lg:gap-6">
         <div className="relative h-[52vh] min-h-80 overflow-hidden rounded-3xl border border-fg/5 lg:h-[calc(100dvh-13rem)]">
           <Suspense fallback={<Skeleton className="h-full w-full !rounded-none" />}>
             <MapView className="h-full w-full" center={here} markers={[
               { id: 'me', lat: here.lat, lng: here.lng, label: t('you'), node: <UserDot /> },
-              ...PROVIDERS.map((p) => ({ id: p.id, lat: p.lat, lng: p.lng, label: `${p.name}, ${p.eta} ${t('min')}`, onClick: () => navigate(`/provider/${p.id}`), node: <Pin><Truck className="size-5" /></Pin> })),
+              ...PROVIDERS.map((p) => ({ id: p.id, lat: p.lat, lng: p.lng, label: `${p.name}, ${estimateTrip(p, here).eta} ${t('min')}`, onClick: () => navigate(`/provider/${p.id}`), node: <Pin><Truck className="size-5" /></Pin> })),
             ]}>
               <div className="absolute bottom-3 left-3 z-20 rounded-full border border-line bg-card/95 px-3 py-2 text-sm font-bold">
                 <span className="mr-2 inline-block size-2 rounded-full bg-accent" />{t('nearby')}: {PROVIDERS.length}

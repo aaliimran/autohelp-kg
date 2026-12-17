@@ -165,3 +165,18 @@ describe('createOrder', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe('offers depend on where the customer is', () => {
+  it('works out distance and arrival time from the pickup place instead of fixed numbers', () => {
+    const fromCentre: Offer[] = [];
+    const fromAsiaMall: Offer[] = [];
+    mockBackend.watchOffers(makeOrder({ pickup: PLACES[0] }), (o) => fromCentre.push(o)); // Ala-Too Square
+    mockBackend.watchOffers(makeOrder({ pickup: PLACES[7] }), (o) => fromAsiaMall.push(o)); // Asia Mall
+    vi.advanceTimersByTime(10_000);
+    // Provider p2 stands right next to Asia Mall, so it is far closer there than to the centre.
+    expect(fromAsiaMall[1].providerId).toBe('p2');
+    expect(fromAsiaMall[1].eta).toBe(3);
+    expect(fromCentre[1].eta).toBeGreaterThan(fromAsiaMall[1].eta);
+    expect(fromCentre[1].distance).toBeGreaterThan(fromAsiaMall[1].distance);
+  });
+});

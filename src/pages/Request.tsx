@@ -23,6 +23,8 @@ function Form({ id }: { id: ServiceId }) {
   const [error, setError] = useState(false);
   const [sending, setSending] = useState(false);
   const here = pickup ?? PLACES[0];
+  // A place found by address search or GPS is not one of the landmarks, but it must still be selectable here.
+  const pickupOptions = PLACES.some((p) => p.id === here.id) ? PLACES : [here, ...PLACES];
 
   const onPhoto = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -66,8 +68,8 @@ function Form({ id }: { id: ServiceId }) {
       <div className={cx(card, 'space-y-3 p-4')}>
         <label className="block">
           <span className="mb-2 flex items-center gap-2 text-sm font-bold text-muted"><MapPin className="size-4 text-accent" />{t('pickup')}</span>
-          <select className={field} value={here.id} onChange={(e) => setPickup(PLACES.find((p) => p.id === e.target.value)!)}>
-            {PLACES.map((p) => <option key={p.id} value={p.id}>{p.name}, {p.address}</option>)}
+          <select className={field} value={here.id} onChange={(e) => setPickup(pickupOptions.find((p) => p.id === e.target.value)!)}>
+            {pickupOptions.map((p) => <option key={p.id} value={p.id}>{p.address ? `${p.name}, ${p.address}` : p.name}</option>)}
           </select>
         </label>
         {id === 'tow' && (

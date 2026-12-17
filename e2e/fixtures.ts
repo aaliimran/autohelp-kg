@@ -6,7 +6,7 @@ import { expect, test as base } from '@playwright/test';
  */
 export const test = base.extend({
   page: async ({ page }, use) => {
-    await page.route(/(tiles\.openfreemap\.org|router\.project-osrm\.org)/, (route) => route.abort());
+    await page.route(/(tiles\.openfreemap\.org|router\.project-osrm\.org|photon\.komoot\.io)/, (route) => route.abort());
     await use(page);
   },
 });

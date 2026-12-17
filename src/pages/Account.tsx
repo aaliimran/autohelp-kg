@@ -2,7 +2,8 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell, ChevronRight, ClipboardList, Globe, Heart, LayoutDashboard, LogOut, Palette, Settings as Cog, Star } from 'lucide-react';
 import { Avatar, Button, card, ConfirmButton, cx, EmptyState, field, IconButton, PageHeader, Rating } from '../components/ui';
-import { providerById, serviceById } from '../lib/data';
+import { PLACES, providerById, serviceById } from '../lib/data';
+import { estimateTrip } from '../lib/geo';
 import { useStore } from '../lib/store';
 import type { Key, Lang } from '../i18n';
 import type { Theme } from '../lib/store';
@@ -110,7 +111,7 @@ export function History() {
 }
 
 export function Favorites() {
-  const { t, favorites, toggleFavorite } = useStore();
+  const { t, favorites, toggleFavorite, pickup } = useStore();
   const navigate = useNavigate();
   return (
     <Wrap>
@@ -122,7 +123,7 @@ export function Favorites() {
           <article key={id} className={cx(card, 'animate-rise flex items-center gap-3 p-4')}>
             <Link to={`/provider/${id}`} className="flex min-w-0 flex-1 items-center gap-3">
               <Avatar provider={p} />
-              <span className="min-w-0"><span className="block truncate font-extrabold">{p.name}</span><span className="block text-sm text-muted"><Rating value={p.rating} /> · {p.distance} {t('km')}</span></span>
+              <span className="min-w-0"><span className="block truncate font-extrabold">{p.name}</span><span className="block text-sm text-muted"><Rating value={p.rating} /> · {estimateTrip(p, pickup ?? PLACES[0]).distance} {t('km')}</span></span>
             </Link>
             <IconButton label={t('removeFav')} onClick={() => toggleFavorite(id)}><Heart className="size-5 fill-accent text-accent" /></IconButton>
           </article>
