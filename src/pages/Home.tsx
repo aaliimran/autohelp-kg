@@ -24,7 +24,7 @@ export default function Home() {
 
   const urgentTow = () => {
     if (order) return navigate(order.status === 'searching' ? '/offers' : '/tracking');
-    createOrder({ service: 'tow', pickup: here, destination: PLACES[6], description: 'SOS: нужна срочная эвакуация', price: serviceById('tow')!.base, urgent: true });
+    createOrder({ service: 'tow', pickup: here, destination: PLACES[6], description: t('sosDescription'), price: serviceById('tow')!.base, urgent: true });
     navigate('/offers');
   };
 
@@ -101,7 +101,7 @@ export default function Home() {
             <div className="min-w-0 flex-1"><a href="tel:112" className="block select-all text-2xl font-extrabold">112</a><span className="text-sm text-muted">{t('sosCall')}</span></div>
             <CopyButton text="112" />
           </div>
-          <Button className="w-full !bg-danger !text-white" onClick={urgentTow}><Siren className="size-5" />{order ? t('openOrder') : `${t('sosTow')} · ${money(1500)}`}</Button>
+          <Button className="w-full !bg-danger !text-white" onClick={urgentTow}><Siren className="size-5" />{order ? t('openOrder') : `${t('sosTow')} · ${money(serviceById('tow')!.base)}`}</Button>
         </Sheet>
       )}
     </>

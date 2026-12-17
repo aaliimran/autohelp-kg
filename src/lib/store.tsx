@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { dict, langIndex, type Key, type Lang } from '../i18n';
 import { PROVIDERS, SEED_HISTORY, serviceById } from './data';
+import { usePersistentState } from './persist';
 import type { Message, Offer, Order, Place, ServiceId } from './types';
 
 export interface User {
@@ -14,23 +15,28 @@ export interface User {
 export interface Draft { service: ServiceId; pickup: Place; destination?: Place; description: string; photo?: string; price: number; urgent?: boolean }
 
 const roundTo50 = (n: number) => Math.round(n / 50) * 50;
+const MONEY_LOCALE: Record<Lang, string> = { ru: 'ru-RU', en: 'en-GB', ky: 'ru-RU' };
 
 function useAppState() {
-  const [lang, setLang] = useState<Lang>('ru');
-  const [user, setUser] = useState<User | null>(null);
-  const [order, setOrder] = useState<Order | null>(null);
-  const [history, setHistory] = useState<Order[]>(SEED_HISTORY);
-  const [favorites, setFavorites] = useState<string[]>(['p3']);
-  const [chats, setChats] = useState<Record<string, Message[]>>({});
+  // Everything except `typing` survives a page reload. The photo is not stored: base64 would blow the localStorage quota.
+  const [lang, setLang] = usePersistentState<Lang>('lang', 'ru');
+  const [user, setUser] = usePersistentState<User | null>('user', null);
+  const [order, setOrder] = usePersistentState<Order | null>('order', null, (o) => o && { ...o, photo: undefined });
+  const [history, setHistory] = usePersistentState<Order[]>('history', SEED_HISTORY);
+  const [favorites, setFavorites] = usePersistentState<string[]>('favorites', ['p3']);
+  const [chats, setChats] = usePersistentState<Record<string, Message[]>>('chats', {});
   const [typing, setTyping] = useState<string | null>(null);
-  const [pickup, setPickup] = useState<Place | null>(null);
-  const [notifications, setNotifications] = useState(true);
-  const counter = useRef(1043);
+  const [pickup, setPickup] = usePersistentState<Place | null>('pickup', null);
+  const [notifications, setNotifications] = usePersistentState('notifications', true);
+  const [counter, setCounter] = usePersistentState('counter', 1043);
   const orderRef = useRef(order);
   orderRef.current = order;
 
-  const t = (key: Key) => dict[key][langIndex[lang]];
-  const money = (n: number) => `${n.toLocaleString('ru-RU')} ${t('kgs')}`;
+  const t = (key: Key, vars?: Record<string, string | number>) => {
+    const text = dict[key][langIndex[lang]];
+    return vars ? text.replace(/\{(\w+)\}/g, (match, name: string) => String(vars[name] ?? match)) : text;
+  };
+  const money = (n: number) => `${n.toLocaleString(MONEY_LOCALE[lang])} ${t('kgs')}`;
 
   const patch = (id: string, fn: (o: Order) => Partial<Order>) =>
     setOrder((o) => (o && o.id === id ? { ...o, ...fn(o) } : o));
@@ -49,13 +55,13 @@ function useAppState() {
     if (!o || o.status !== 'searching') return;
     const service = serviceById(o.service)!;
     if (o.price < service.base * 0.4) return;
-    const timers = PROVIDERS.map((p, i) =>
+    // Providers that already answered are skipped, so a reload doesn't reset negotiated prices and chats.
+    const timers = PROVIDERS.flatMap((p, i) => o.offers.some((x) => x.providerId === p.id) ? [] : [
       setTimeout(() => {
         const price = service.offers[i];
-        addOffer(o.id, { providerId: p.id, price, eta: p.eta, distance: p.distance },
-          `Здравствуйте! Буду у вас через ${p.eta} мин. Моя цена: ${price} сом.`);
+        addOffer(o.id, { providerId: p.id, price, eta: p.eta, distance: p.distance }, t('msgGreet', { eta: p.eta, price }));
       }, 1800 + i * 1400),
-    );
+    ]);
     return () => timers.forEach(clearTimeout);
   }, [order?.id, order?.round, order?.status === 'searching']);
 
@@ -87,7 +93,8 @@ function useAppState() {
   const createOrder = (draft: Draft) => {
     setChats({});
     setTyping(null);
-    setOrder({ ...draft, id: `AH-${counter.current++}`, urgent: !!draft.urgent, status: 'searching', offers: [], round: 0, progress: 0, date: new Date().toISOString() });
+    setCounter(counter + 1);
+    setOrder({ ...draft, id: `AH-${counter}`, urgent: !!draft.urgent, status: 'searching', offers: [], round: 0, progress: 0, date: new Date().toISOString() });
   };
 
   const raisePrice = (price: number) => order && patch(order.id, (o) => ({ price, round: o.round + 1 }));
@@ -130,15 +137,15 @@ function useAppState() {
       const live = orderRef.current;
       setTyping(null);
       if (!live || live.id !== orderId || live.status !== 'searching') return;
-      let reply = 'Понял вас. Напишите свою цену, и я отвечу.';
+      let reply = t('msgAskPrice');
       let price = current.price;
       if (proposed !== undefined) {
         const floor = roundTo50(current.price * 0.85);
-        if (proposed >= current.price) reply = `Отлично, ${current.price} сом. Нажмите «Принять», и я выезжаю.`;
-        else if (proposed >= floor) { price = proposed; reply = `Хорошо, согласен на ${proposed} сом.`; }
+        if (proposed >= current.price) reply = t('msgAgree', { price: current.price });
+        else if (proposed >= floor) { price = proposed; reply = t('msgOk', { price: proposed }); }
         else {
           price = Math.max(floor, roundTo50((current.price + proposed) / 2));
-          reply = price < current.price ? `Так дёшево не получится. Могу за ${price} сом.` : `Это минимум: ${price} сом.`;
+          reply = t(price < current.price ? 'msgCounter' : 'msgMin', { price });
         }
         patch(orderId, (o) => ({ offers: o.offers.map((x) => (x.providerId === providerId ? { ...x, price } : x)) }));
       }

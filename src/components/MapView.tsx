@@ -54,7 +54,7 @@ export default function MapView({ center, markers, route, dashed, children, clas
         setPan({ x: clamp(d.px + e.clientX - d.x), y: clamp(d.py + e.clientY - d.y) });
       }}
       onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
-      <svg width={size.w} height={size.h} className="absolute inset-0 cursor-grab" aria-label="Карта Бишкека">
+      <svg width={size.w} height={size.h} className="absolute inset-0 cursor-grab" aria-label={t('mapLabel')}>
         <g transform={`translate(${tx} ${ty}) scale(${k})`}>
           <rect x="-800" y="-800" width="2800" height="2800" fill="#15171b" />
           {Array.from({ length: 30 }, (_, i) => -500 + i * 75).map((n) => (

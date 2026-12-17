@@ -153,13 +153,24 @@ export const dict = {
   zoomIn: ['Приблизить', 'Zoom in', 'Чоңойтуу'],
   zoomOut: ['Отдалить', 'Zoom out', 'Кичирейтүү'],
   locate: ['Моё местоположение', 'My location', 'Менин жайгашкан жерим'],
-    roleClient: ['Нужна помощь', 'Need help', 'Жардам керек'],
+  roleClient: ['Нужна помощь', 'Need help', 'Жардам керек'],
   roleProvider: ['Хочу помогать', 'Become a helper', 'Жардам берем'],
   providerCar: ['Авто / Спецтехника (марка, номер)', 'Vehicle (model, plate)', 'Унаа / Атайын техника'],
   providerServices: ['Чем можете помочь?', 'Services you provide', 'Кандай жардам бересиз?'],
   carError: ['Укажите ваш автомобиль или технику.', 'Enter your vehicle.', 'Унааңызды жазыңыз.'],
   servicesError: ['Выберите хотя бы одну услугу.', 'Select at least one service.', 'Кеминде бир кызмат тандаңыз.'],
   demoProviderLogin: ['Войти как демо-исполнитель', 'Continue as demo helper', 'Демо аткаруучу катары кирүү'],
+  mapLabel: ['Карта Бишкека', 'Map of Bishkek', 'Бишкек картасы'],
+  sosDescription: ['SOS: нужна срочная эвакуация', 'SOS: urgent tow needed', 'SOS: шашылыш эвакуатор керек'],
+  // Mock provider chat. {eta} and {price} are filled in by t(key, vars).
+  msgGreet: ['Здравствуйте! Буду у вас через {eta} мин. Моя цена: {price} сом.', 'Hello! I can be there in {eta} min. My price: {price} KGS.', 'Саламатсызбы! {eta} мүнөттө жетем. Баам: {price} сом.'],
+  msgAskPrice: ['Понял вас. Напишите свою цену, и я отвечу.', 'Got it. Send your price and I will reply.', 'Түшүндүм. Бааңызды жазыңыз, мен жооп берем.'],
+  msgAgree: ['Отлично, {price} сом. Нажмите «Принять», и я выезжаю.', 'Great, {price} KGS. Tap “Accept” and I’m on my way.', 'Эң сонун, {price} сом. «Кабыл алуу» баскычын басыңыз, мен жолго чыгам.'],
+  msgOk: ['Хорошо, согласен на {price} сом.', 'Fine, I agree to {price} KGS.', 'Макул, {price} сомго макулмун.'],
+  msgCounter: ['Так дёшево не получится. Могу за {price} сом.', 'I can’t go that low. I can do {price} KGS.', 'Мынчалык арзанга болбойт. {price} сомго болот.'],
+  msgMin: ['Это минимум: {price} сом.', 'That’s my minimum: {price} KGS.', 'Бул минимум: {price} сом.'],
+  msgPropose: ['Предлагаю {price} сом', 'I propose {price} KGS', '{price} сом сунуштайм'],
+  msgDashOffer: ['Готов помочь за {price} сом.', 'Happy to help for {price} KGS.', '{price} сомго жардам берүүгө даярмын.'],
 
 } satisfies Record<string, [string, string, string]>;
 

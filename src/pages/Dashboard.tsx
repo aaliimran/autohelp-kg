@@ -101,7 +101,7 @@ export default function Dashboard() {
           {own && (
             <Request title={`${t('yourRequest')} · ${t(`s_${own.service}`)}`} address={`${own.pickup.name}, ${own.pickup.address}`} price={own.price} distance={ME_PROVIDER.distance}
               sent={sentOwn?.price}
-              onSend={(price) => addOffer(own.id, { providerId: 'me', price, eta: ME_PROVIDER.eta, distance: ME_PROVIDER.distance }, `Готов помочь за ${price} сом.`)} />
+              onSend={(price) => addOffer(own.id, { providerId: 'me', price, eta: ME_PROVIDER.eta, distance: ME_PROVIDER.distance }, t('msgDashOffer', { price }))} />
           )}
           {loading ? [0, 1].map((i) => <Skeleton key={i} className="h-40 !rounded-3xl" />) : list.map((r) => (
             <Request key={r.id} title={`${r.client} · ${t(`s_${r.service}`)}`} address={`${PLACES[r.place].name}, ${PLACES[r.place].address}`} price={r.price} distance={r.distance}

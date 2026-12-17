@@ -60,7 +60,7 @@ export default function Chat() {
 
       <div className={cx(card, 'space-y-3 p-3')}>
         <PriceStepper value={price} onChange={setPrice} label={t('offerPrice')} />
-        <Button className="w-full" variant="secondary" disabled={price < 100 || typing === id} onClick={() => sendMessage(id, `Предлагаю ${price} сом`, price)}>
+        <Button className="w-full" variant="secondary" disabled={price < 100 || typing === id} onClick={() => sendMessage(id, t('msgPropose', { price }), price)}>
           {t('offerPrice')}: {money(price)}
         </Button>
         <form onSubmit={submit} className="flex gap-2">
