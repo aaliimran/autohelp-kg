@@ -31,10 +31,13 @@ npm run dev      # http://localhost:5173
 npm run build    # проверка типов + сборка в dist/
 npm run preview  # локальный просмотр сборки
 npm run lint     # ESLint
-npm test         # Vitest (логика торга, словарь переводов)
+npm test         # Vitest: логика торга, словарь переводов, мок-бэкенд
+npm run e2e      # Playwright: сценарии в браузере на production-сборке
 ```
 
-CI (GitHub Actions) на каждый push и pull request запускает lint, тесты и сборку.
+Для `npm run e2e` нужен установленный Google Chrome. Сам тест собирает проект и поднимает сервер на порту 4173.
+
+CI (GitHub Actions) на каждый push и pull request запускает lint, юнит-тесты, сборку и e2e. При падении e2e отчёт сохраняется как артефакт.
 
 Для демо нажмите «Войти как демо-пользователь» или «Войти как демо-исполнитель». Любые 4 цифры подходят как код из SMS.
 
@@ -57,6 +60,7 @@ src/lib/mockBackend.ts  его симуляция: задержки, нумер�
 src/lib/persist.ts   useState с сохранением в localStorage
 src/components/      кнопки, карточки, карта, навигация
 src/pages/           экраны
+e2e/                 Playwright-сценарии: вход, заказ и торг, тема, PWA
 public/              манифест, иконки, service worker
 scripts/make-icons.mjs  генератор PNG-иконок (node scripts/make-icons.mjs)
 ```
