@@ -1,10 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, ChevronRight, ClipboardList, Globe, Heart, LayoutDashboard, LogOut, Settings as Cog, Star } from 'lucide-react';
+import { Bell, ChevronRight, ClipboardList, Globe, Heart, LayoutDashboard, LogOut, Palette, Settings as Cog, Star } from 'lucide-react';
 import { Avatar, Button, card, ConfirmButton, cx, EmptyState, field, IconButton, PageHeader, Rating } from '../components/ui';
 import { providerById, serviceById } from '../lib/data';
 import { useStore } from '../lib/store';
-import type { Lang } from '../i18n';
+import type { Key, Lang } from '../i18n';
+import type { Theme } from '../lib/store';
 
 const Wrap = ({ children }: { children: ReactNode }) => <div className="mx-auto max-w-xl space-y-3">{children}</div>;
 
@@ -132,8 +133,9 @@ export function Favorites() {
 }
 
 export function Settings() {
-  const { t, lang, setLang, notifications, setNotifications, history, setHistory, logout } = useStore();
+  const { t, lang, setLang, theme, setTheme, notifications, setNotifications, history, setHistory, logout } = useStore();
   const languages: [Lang, string][] = [['ru', 'Русский'], ['ky', 'Кыргызча'], ['en', 'English']];
+  const themes: [Theme, Key][] = [['system', 'themeSystem'], ['dark', 'themeDark'], ['light', 'themeLight']];
   return (
     <Wrap>
       <PageHeader title={t('settings')} to="/profile" />
@@ -141,6 +143,12 @@ export function Settings() {
         <h2 className="mb-3 flex items-center gap-2 font-extrabold"><Globe className="size-5 text-accent" />{t('language')}</h2>
         <div className="grid grid-cols-3 gap-2">
           {languages.map(([code, label]) => <Button key={code} variant={lang === code ? 'primary' : 'secondary'} aria-pressed={lang === code} className="!px-2 text-sm" onClick={() => setLang(code)}>{label}</Button>)}
+        </div>
+      </div>
+      <div className={cx(card, 'p-4')}>
+        <h2 className="mb-3 flex items-center gap-2 font-extrabold"><Palette className="size-5 text-accent" />{t('theme')}</h2>
+        <div className="grid grid-cols-3 gap-2">
+          {themes.map(([code, key]) => <Button key={code} variant={theme === code ? 'primary' : 'secondary'} aria-pressed={theme === code} className="!px-2 text-sm" onClick={() => setTheme(code)}>{t(key)}</Button>)}
         </div>
       </div>
       <button type="button" role="switch" aria-checked={notifications} onClick={() => setNotifications(!notifications)} className={cx(card, 'flex w-full items-center gap-3 p-4 text-left font-bold')}>

@@ -4,6 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#101114" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="AutoHelp" />
+    <script>
+      // Set the theme before first paint to avoid a dark flash for light-theme users.
+      try {
+        var saved = JSON.parse(localStorage.getItem('autohelp:v1:theme') || '"system"');
+        var light = saved === 'light' || (saved === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
+        document.documentElement.dataset.theme = light ? 'light' : 'dark';
+        if (light) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f4f5f7');
+      } catch (e) {}
+    </script>
     <meta name="description" content="Маркетплейс помощи на дороге в Бишкеке: эвакуатор, прикурить, замена колеса, топливо, выездной механик. Предложите свою цену." />
     <title>AutoHelp KG</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

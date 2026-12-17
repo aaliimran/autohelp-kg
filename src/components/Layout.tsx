@@ -39,10 +39,10 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh md:flex">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-1 border-r border-white/5 p-5 md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-1 border-r border-fg/5 p-5 md:flex">
         <div className="mb-6"><Logo /></div>
         {[...tabs, ...extra].map(({ to, icon: Icon, label }) => (
-          <NavLink key={to} to={to} end className={({ isActive }) => cx('flex items-center gap-3 rounded-2xl px-4 py-3 font-bold transition', isActive ? 'bg-card text-accent' : 'text-muted hover:text-white')}>
+          <NavLink key={to} to={to} end className={({ isActive }) => cx('flex items-center gap-3 rounded-2xl px-4 py-3 font-bold transition', isActive ? 'bg-card text-accent' : 'text-muted hover:text-fg')}>
             <Icon className="size-5" />{label}
           </NavLink>
         ))}
@@ -59,7 +59,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </Link>
         )}
         {showTabs && (
-          <nav className={cx('pointer-events-auto grid border-t border-white/10 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden', tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-4')}>
+          <nav className={cx('pointer-events-auto grid border-t border-fg/10 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden', tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-4')}>
             {tabs.map(({ to, icon: Icon, label }) => (
               <NavLink key={to} to={to} end className={({ isActive }) => cx('flex flex-col items-center gap-1 py-2.5 text-[11px] font-bold transition', isActive ? 'text-accent' : 'text-muted')}>
                 <Icon className="size-5" />{label}

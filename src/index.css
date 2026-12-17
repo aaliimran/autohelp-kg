@@ -9,6 +9,7 @@
   --color-ink: #101114;
   --color-muted: #9aa0ab;
   --color-danger: #ff5a52;
+  --color-fg: #ffffff;
   --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --animate-rise: rise .35s cubic-bezier(.2,.8,.2,1) both;
   --animate-sheet: sheet .3s cubic-bezier(.2,.8,.2,1) both;
@@ -20,8 +21,21 @@
   @keyframes shimmer { 50% { opacity: .45 } }
 }
 
-:root { color-scheme: dark; }
-body { margin: 0; background: var(--color-bg); color: #fff; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+/* Map colours live outside @theme: they are used in SVG attributes, not utilities. */
+:root {
+  color-scheme: dark;
+  --map-bg: #15171b; --map-grid: #1d2025; --map-park: #1c2a1f; --map-block: #2a2e36; --map-river: #1b2a36;
+  --map-road: #2a2e36; --map-road-major: #3a3f49; --map-label: #7c828d; --map-label-strong: #8b919c;
+}
+/* Light theme. Accent turns dark green and "ink" (text on accent) turns white to keep contrast above 4.5:1. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-bg: #f4f5f7; --color-card: #ffffff; --color-raised: #eceef2; --color-line: #d7dbe3;
+  --color-accent: #4d7c0f; --color-ink: #ffffff; --color-muted: #5b6270; --color-danger: #d92d20; --color-fg: #101114;
+  --map-bg: #e8ebf0; --map-grid: #dfe3ea; --map-park: #d3e5cd; --map-block: #d2d7df; --map-river: #c3dbee;
+  --map-road: #f7f8fa; --map-road-major: #ffffff; --map-label: #78808e; --map-label-strong: #5b6270;
+}
+body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }

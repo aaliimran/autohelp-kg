@@ -60,7 +60,7 @@ export default function Home() {
       </div>
 
       <div className="lg:grid lg:grid-cols-[1fr_360px] lg:gap-6">
-        <div className="relative h-[52vh] min-h-80 overflow-hidden rounded-3xl border border-white/5 lg:h-[calc(100dvh-13rem)]">
+        <div className="relative h-[52vh] min-h-80 overflow-hidden rounded-3xl border border-fg/5 lg:h-[calc(100dvh-13rem)]">
           {loading ? <Skeleton className="h-full w-full !rounded-none" /> : (
             <MapView className="h-full w-full" center={here} markers={[
               { id: 'me', x: here.x, y: here.y, label: t('you'), node: <UserDot /> },

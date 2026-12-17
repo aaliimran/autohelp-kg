@@ -36,9 +36,9 @@ export default function Offers() {
           <Radar className="size-7 text-accent" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-extrabold">{t(`s_${order.service}`)}{order.urgent && <span className="ml-2 rounded-full bg-danger px-2 py-0.5 text-xs">{t('urgent')}</span>}</h2>
+          <h2 className="font-extrabold">{t(`s_${order.service}`)}{order.urgent && <span className="ml-2 rounded-full bg-danger px-2 py-0.5 text-xs text-white">{t('urgent')}</span>}</h2>
           <p className="truncate text-sm text-muted">{order.pickup.name}, {order.pickup.address}</p>
-          <p className="text-sm text-muted">{t('yourPrice')}: <b className="text-white">{money(order.price)}</b></p>
+          <p className="text-sm text-muted">{t('yourPrice')}: <b className="text-fg">{money(order.price)}</b></p>
         </div>
       </div>
 

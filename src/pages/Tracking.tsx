@@ -57,7 +57,7 @@ export default function Tracking() {
     <div className="mx-auto max-w-5xl">
       <PageHeader title={`${t('tracking')} · ${order.id}`} to="/" />
       <div className="grid gap-3 lg:grid-cols-[1fr_380px]">
-        <div className="h-72 overflow-hidden rounded-3xl border border-white/5 lg:h-full lg:min-h-[560px]">
+        <div className="h-72 overflow-hidden rounded-3xl border border-fg/5 lg:h-full lg:min-h-[560px]">
           <MapView className="h-full w-full" center={{ x: (provider.x + pickup.x) / 2, y: (provider.y + pickup.y) / 2 }} markers={markers}
             route={order.status === 'completed' ? undefined : rest} dashed={destination && [pickup, { x: destination.x, y: pickup.y }, destination]} />
         </div>

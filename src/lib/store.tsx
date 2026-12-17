@@ -15,6 +15,8 @@ export interface User {
 
 export interface Draft { service: ServiceId; pickup: Place; destination?: Place; description: string; photo?: string; price: number; urgent?: boolean }
 
+export type Theme = 'system' | 'dark' | 'light';
+
 const REPLY_KEY = { agree: 'msgAgree', ok: 'msgOk', counter: 'msgCounter', min: 'msgMin' } as const;
 const MONEY_LOCALE: Record<Lang, string> = { ru: 'ru-RU', en: 'en-GB', ky: 'ru-RU' };
 
@@ -29,6 +31,7 @@ function useAppState() {
   const [typing, setTyping] = useState<string | null>(null);
   const [pickup, setPickup] = usePersistentState<Place | null>('pickup', null);
   const [notifications, setNotifications] = usePersistentState('notifications', true);
+  const [theme, setTheme] = usePersistentState<Theme>('theme', 'system');
   const [counter, setCounter] = usePersistentState('counter', 1043);
   const orderRef = useRef(order);
   orderRef.current = order;
@@ -152,7 +155,7 @@ function useAppState() {
 
   return {
     lang, setLang, t, money, user, setUser, logout, order, createOrder, raisePrice, acceptOffer, cancelOrder, nextStage, finishOrder, addOffer,
-    history, setHistory, favorites, toggleFavorite, chats, typing, sendMessage, pickup, setPickup, notifications, setNotifications,
+    history, setHistory, favorites, toggleFavorite, chats, typing, sendMessage, pickup, setPickup, notifications, setNotifications, theme, setTheme,
   };
 }
 

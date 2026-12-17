@@ -44,7 +44,7 @@ export default function MapView({ center, markers, route, dashed, children, clas
   const line = (pts: Point[]) => pts.map((p) => `${p.x},${p.y}`).join(' ');
 
   return (
-    <div ref={box} className={cx('relative isolate touch-none select-none overflow-hidden bg-[#15171b]', className)}
+    <div ref={box} className={cx('relative isolate touch-none select-none overflow-hidden bg-[var(--map-bg)]', className)}
       onPointerDown={(e) => { if (!(e.target as HTMLElement).closest('button')) { drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y }; e.currentTarget.setPointerCapture(e.pointerId); } }}
       onPointerMove={(e) => {
         const d = drag.current;
@@ -56,20 +56,20 @@ export default function MapView({ center, markers, route, dashed, children, clas
       onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
       <svg width={size.w} height={size.h} className="absolute inset-0 cursor-grab" aria-label={t('mapLabel')}>
         <g transform={`translate(${tx} ${ty}) scale(${k})`}>
-          <rect x="-800" y="-800" width="2800" height="2800" fill="#15171b" />
+          <rect x="-800" y="-800" width="2800" height="2800" fill="var(--map-bg)" />
           {Array.from({ length: 30 }, (_, i) => -500 + i * 75).map((n) => (
-            <path key={n} d={`M${n} -600V1800M-600 ${n}H1800`} stroke="#1d2025" strokeWidth="3" />
+            <path key={n} d={`M${n} -600V1800M-600 ${n}H1800`} stroke="var(--map-grid)" strokeWidth="3" />
           ))}
-          {PARKS.map(([x, y, w, h]) => <rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx="10" fill="#1c2a1f" />)}
-          <rect x="540" y="482" width="72" height="46" rx="6" fill="#2a2e36" />
-          <path d="M960 -600C930 200 1010 700 940 1800" fill="none" stroke="#1b2a36" strokeWidth="26" />
-          {H.map(([y, , major]) => <path key={y} d={`M-600 ${y}H1800`} stroke={major ? '#3a3f49' : '#2a2e36'} strokeWidth={major ? 15 : 8} />)}
-          {V.map(([x, , major]) => <path key={x} d={`M${x} -600V1800`} stroke={major ? '#3a3f49' : '#2a2e36'} strokeWidth={major ? 15 : 8} />)}
-          {H.map(([y, name]) => [60, 690].map((x) => <text key={x + name} x={x + 12} y={y - 11} fill="#7c828d" fontSize="13" fontWeight="600">{name}</text>))}
-          {V.map(([x, name]) => [300, 900].map((y) => <text key={y + name} transform={`translate(${x - 11} ${y}) rotate(-90)`} fill="#7c828d" fontSize="13" fontWeight="600">{name}</text>))}
-          <text x="576" y="509" textAnchor="middle" fill="#8b919c" fontSize="11" fontWeight="700">Ала-Тоо</text>
-          {dashed && <polyline points={line(dashed)} fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="5" strokeDasharray="4 10" strokeLinecap="round" />}
-          {route && <polyline points={line(route)} fill="none" stroke="#b7f34a" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />}
+          {PARKS.map(([x, y, w, h]) => <rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx="10" fill="var(--map-park)" />)}
+          <rect x="540" y="482" width="72" height="46" rx="6" fill="var(--map-block)" />
+          <path d="M960 -600C930 200 1010 700 940 1800" fill="none" stroke="var(--map-river)" strokeWidth="26" />
+          {H.map(([y, , major]) => <path key={y} d={`M-600 ${y}H1800`} stroke={major ? 'var(--map-road-major)' : 'var(--map-road)'} strokeWidth={major ? 15 : 8} />)}
+          {V.map(([x, , major]) => <path key={x} d={`M${x} -600V1800`} stroke={major ? 'var(--map-road-major)' : 'var(--map-road)'} strokeWidth={major ? 15 : 8} />)}
+          {H.map(([y, name]) => [60, 690].map((x) => <text key={x + name} x={x + 12} y={y - 11} fill="var(--map-label)" fontSize="13" fontWeight="600">{name}</text>))}
+          {V.map(([x, name]) => [300, 900].map((y) => <text key={y + name} transform={`translate(${x - 11} ${y}) rotate(-90)`} fill="var(--map-label)" fontSize="13" fontWeight="600">{name}</text>))}
+          <text x="576" y="509" textAnchor="middle" fill="var(--map-label-strong)" fontSize="11" fontWeight="700">Ала-Тоо</text>
+          {dashed && <polyline points={line(dashed)} fill="none" stroke="var(--color-fg)" strokeOpacity=".55" strokeWidth="5" strokeDasharray="4 10" strokeLinecap="round" />}
+          {route && <polyline points={line(route)} fill="none" stroke="var(--color-accent)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />}
         </g>
       </svg>
       {markers.map((m) => (
@@ -93,12 +93,12 @@ export function UserDot() {
   return (
     <span className="relative grid size-6 place-items-center">
       <span className="animate-radar absolute size-16 rounded-full bg-accent/40" />
-      <span className="relative size-5 rounded-full border-[3px] border-white bg-accent shadow-lg" />
+      <span className="relative size-5 rounded-full border-[3px] border-fg bg-accent shadow-lg" />
     </span>
   );
 }
 
 export function Pin({ children, tone = 'dark' }: { children: ReactNode; tone?: 'dark' | 'accent' | 'white' }) {
-  const tones = { dark: 'bg-card text-accent border-accent', accent: 'bg-accent text-ink border-ink', white: 'bg-white text-ink border-ink' };
+  const tones = { dark: 'bg-card text-accent border-accent', accent: 'bg-accent text-ink border-ink', white: 'bg-fg text-bg border-bg' };
   return <span className={cx('grid size-10 place-items-center rounded-full border-2 shadow-lg shadow-black/60 transition hover:scale-110', tones[tone])}>{children}</span>;
 }

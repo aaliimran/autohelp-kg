@@ -97,7 +97,7 @@ function Form({ id }: { id: ServiceId }) {
             <Button variant="secondary" className="!absolute bottom-2 right-2" onClick={() => setPhoto(undefined)}><Trash2 className="size-5" />{t('removePhoto')}</Button>
           </div>
         ) : (
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line py-5 font-bold text-muted transition focus-within:border-accent hover:border-accent hover:text-white">
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line py-5 font-bold text-muted transition focus-within:border-accent hover:border-accent hover:text-fg">
             <Camera className="size-5" />{t('addPhoto')}
             <input type="file" accept="image/*" className="sr-only" onChange={onPhoto} />
           </label>

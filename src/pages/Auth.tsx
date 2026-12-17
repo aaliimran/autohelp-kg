@@ -96,14 +96,14 @@ export default function Auth() {
         <button
           type="button"
           onClick={() => { setRole('client'); setStep('phone'); setError(null); }}
-          className={cx('rounded-2xl py-3 text-sm font-extrabold transition', role === 'client' ? 'bg-accent text-ink shadow' : 'text-muted hover:text-white')}
+          className={cx('rounded-2xl py-3 text-sm font-extrabold transition', role === 'client' ? 'bg-accent text-ink shadow' : 'text-muted hover:text-fg')}
         >
           {t('roleClient')}
         </button>
         <button
           type="button"
           onClick={() => { setRole('provider'); setMode('register'); setStep('phone'); setError(null); }}
-          className={cx('rounded-2xl py-3 text-sm font-extrabold transition', role === 'provider' ? 'bg-accent text-ink shadow' : 'text-muted hover:text-white')}
+          className={cx('rounded-2xl py-3 text-sm font-extrabold transition', role === 'provider' ? 'bg-accent text-ink shadow' : 'text-muted hover:text-fg')}
         >
           {t('roleProvider')}
         </button>
