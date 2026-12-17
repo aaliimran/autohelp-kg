@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, ChevronRight, ClipboardList, Globe, Heart, LayoutDashboard, LogOut, Settings as Cog, Star, Trash2 } from 'lucide-react';
+import { Bell, ChevronRight, ClipboardList, Globe, Heart, LayoutDashboard, LogOut, Settings as Cog, Star } from 'lucide-react';
 import { Avatar, Button, card, ConfirmButton, cx, EmptyState, field, IconButton, PageHeader, Rating } from '../components/ui';
 import { providerById, serviceById } from '../lib/data';
 import { useStore } from '../lib/store';
@@ -18,9 +18,12 @@ export function Profile() {
     { label: t('spent'), value: money(done.reduce((sum, o) => sum + (o.agreed ?? 0), 0)) },
     { label: t('favorites'), value: favorites.length },
   ];
+  const isProvider = user!.role === 'provider';
   const links = [
-    { to: '/history', icon: ClipboardList, label: t('history') },
-    { to: '/favorites', icon: Heart, label: t('favorites') },
+    ...(isProvider ? [] : [
+      { to: '/history', icon: ClipboardList, label: t('history') },
+      { to: '/favorites', icon: Heart, label: t('favorites') },
+    ]),
     { to: '/dashboard', icon: LayoutDashboard, label: t('dashboard') },
     { to: '/settings', icon: Cog, label: t('settings') },
   ];
@@ -39,9 +42,11 @@ export function Profile() {
         <div className="grid size-16 shrink-0 place-items-center rounded-full bg-accent text-2xl font-extrabold text-ink">{user!.name[0]?.toUpperCase()}</div>
         <div className="min-w-0"><h2 className="truncate text-xl font-extrabold">{user!.name}</h2><p className="text-muted">{user!.phone}</p></div>
       </div>
-      <div className="grid grid-cols-3 gap-2">
-        {stats.map((s) => <div key={s.label} className={cx(card, 'p-3 text-center')}><div className="font-extrabold tabular-nums">{s.value}</div><div className="text-xs text-muted">{s.label}</div></div>)}
-      </div>
+      {!isProvider && (
+        <div className="grid grid-cols-3 gap-2">
+          {stats.map((s) => <div key={s.label} className={cx(card, 'p-3 text-center')}><div className="font-extrabold tabular-nums">{s.value}</div><div className="text-xs text-muted">{s.label}</div></div>)}
+        </div>
+      )}
       <form onSubmit={save} className={cx(card, 'space-y-3 p-4')}>
         <label className="block text-sm font-bold text-muted">{t('name')}<input className={cx(field, 'mt-1')} value={form.name} onChange={(e) => edit({ name: e.target.value })} /></label>
         <label className="block text-sm font-bold text-muted">{t('myCar')}<input className={cx(field, 'mt-1')} value={form.car} onChange={(e) => edit({ car: e.target.value })} /></label>

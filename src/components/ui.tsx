@@ -36,12 +36,12 @@ export function IconButton({ label, className, children, ...rest }: ButtonHTMLAt
   );
 }
 
-export function PageHeader({ title, right, to }: { title: string; right?: ReactNode; to?: string }) {
+export function PageHeader({ title, right, to, back = true }: { title: string; right?: ReactNode; to?: string; back?: boolean }) {
   const navigate = useNavigate();
   const { t } = useStore();
   return (
     <header className="mb-5 flex items-center gap-3">
-      <IconButton label={t('back')} onClick={() => (to ? navigate(to) : navigate(-1))}><ArrowLeft className="size-5" /></IconButton>
+      {back && <IconButton label={t('back')} onClick={() => (to ? navigate(to) : navigate(-1))}><ArrowLeft className="size-5" /></IconButton>}
       <h1 className="min-w-0 flex-1 truncate text-xl font-extrabold tracking-tight">{title}</h1>
       {right}
     </header>

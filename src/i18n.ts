@@ -152,7 +152,8 @@ export const dict = {
   notFound: ['Страница не найдена', 'Page not found', 'Барак табылган жок'],
   zoomIn: ['Приблизить', 'Zoom in', 'Чоңойтуу'],
   zoomOut: ['Отдалить', 'Zoom out', 'Кичирейтүү'],
-  locate: ['Моё местоположение', 'My location', 'Менин жайгашкан жерим'],
+  locate: ['Сбросить вид карты', 'Reset map view', 'Картанын көрүнүшүн калыбына келтирүү'],
+  jobs: ['Заявки', 'Requests', 'Буйрутмалар'],
   roleClient: ['Нужна помощь', 'Need help', 'Жардам керек'],
   roleProvider: ['Хочу помогать', 'Become a helper', 'Жардам берем'],
   providerCar: ['Авто / Спецтехника (марка, номер)', 'Vehicle (model, plate)', 'Унаа / Атайын техника'],
@@ -176,3 +177,7 @@ export const dict = {
 
 export type Key = keyof typeof dict;
 export const langIndex: Record<Lang, number> = { ru: 0, en: 1, ky: 2 };
+
+/** Replaces {name} placeholders. Unknown placeholders are left as they are. */
+export const interpolate = (text: string, vars?: Record<string, string | number>) =>
+  vars ? text.replace(/\{(\w+)\}/g, (match, name: string) => String(vars[name] ?? match)) : text;

@@ -51,7 +51,7 @@ export default function Dashboard() {
 
   return (
     <div className="mx-auto max-w-xl space-y-3">
-      <PageHeader title={t('dashboard')} to="/" />
+      <PageHeader title={t('dashboard')} to="/" back={user?.role !== 'provider'} />
             {user && (
         <div className={cx(card, 'flex items-center justify-between gap-3 p-4')}>
           <div className="min-w-0">

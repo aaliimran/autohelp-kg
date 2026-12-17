@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { dict, langIndex, type Key, type Lang } from '../i18n';
+import { dict, interpolate, langIndex, type Key, type Lang } from '../i18n';
 import { PROVIDERS, SEED_HISTORY, serviceById } from './data';
+import { counterOffer } from './negotiation';
 import { usePersistentState } from './persist';
 import type { Message, Offer, Order, Place, ServiceId } from './types';
 
@@ -14,7 +15,7 @@ export interface User {
 
 export interface Draft { service: ServiceId; pickup: Place; destination?: Place; description: string; photo?: string; price: number; urgent?: boolean }
 
-const roundTo50 = (n: number) => Math.round(n / 50) * 50;
+const REPLY_KEY = { agree: 'msgAgree', ok: 'msgOk', counter: 'msgCounter', min: 'msgMin' } as const;
 const MONEY_LOCALE: Record<Lang, string> = { ru: 'ru-RU', en: 'en-GB', ky: 'ru-RU' };
 
 function useAppState() {
@@ -32,10 +33,7 @@ function useAppState() {
   const orderRef = useRef(order);
   orderRef.current = order;
 
-  const t = (key: Key, vars?: Record<string, string | number>) => {
-    const text = dict[key][langIndex[lang]];
-    return vars ? text.replace(/\{(\w+)\}/g, (match, name: string) => String(vars[name] ?? match)) : text;
-  };
+  const t = (key: Key, vars?: Record<string, string | number>) => interpolate(dict[key][langIndex[lang]], vars);
   const money = (n: number) => `${n.toLocaleString(MONEY_LOCALE[lang])} ${t('kgs')}`;
 
   const patch = (id: string, fn: (o: Order) => Partial<Order>) =>
@@ -140,13 +138,9 @@ function useAppState() {
       let reply = t('msgAskPrice');
       let price = current.price;
       if (proposed !== undefined) {
-        const floor = roundTo50(current.price * 0.85);
-        if (proposed >= current.price) reply = t('msgAgree', { price: current.price });
-        else if (proposed >= floor) { price = proposed; reply = t('msgOk', { price: proposed }); }
-        else {
-          price = Math.max(floor, roundTo50((current.price + proposed) / 2));
-          reply = t(price < current.price ? 'msgCounter' : 'msgMin', { price });
-        }
+        const answer = counterOffer(current.price, proposed);
+        price = answer.price;
+        reply = t(REPLY_KEY[answer.kind], { price });
         patch(orderId, (o) => ({ offers: o.offers.map((x) => (x.providerId === providerId ? { ...x, price } : x)) }));
       }
       addMessage(providerId, { from: 'them', text: reply });

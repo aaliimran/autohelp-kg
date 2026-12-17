@@ -14,20 +14,28 @@ export function Logo() {
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { t, order } = useStore();
+  const { t, order, user } = useStore();
   const { pathname } = useLocation();
-  const tabs = [
-    { to: '/', icon: Map, label: t('home') },
-    { to: '/history', icon: ClipboardList, label: t('history') },
-    { to: '/favorites', icon: Heart, label: t('favorites') },
-    { to: '/profile', icon: User, label: t('profile') },
-  ];
-  const extra = [
+  const isProvider = user?.role === 'provider';
+  const tabs = isProvider
+    ? [
+        { to: '/dashboard', icon: LayoutDashboard, label: t('jobs') },
+        { to: '/profile', icon: User, label: t('profile') },
+        { to: '/settings', icon: Settings, label: t('settings') },
+      ]
+    : [
+        { to: '/', icon: Map, label: t('home') },
+        { to: '/history', icon: ClipboardList, label: t('history') },
+        { to: '/favorites', icon: Heart, label: t('favorites') },
+        { to: '/profile', icon: User, label: t('profile') },
+      ];
+  // Clients also reach the provider dashboard and settings from the sidebar (the dashboard doubles as a demo of the other side).
+  const extra = isProvider ? [] : [
     { to: '/dashboard', icon: LayoutDashboard, label: t('dashboard') },
     { to: '/settings', icon: Settings, label: t('settings') },
   ];
-  const showTabs = ['/', '/history', '/favorites', '/profile', '/settings', '/dashboard'].includes(pathname);
-  const banner = order && !['/offers', '/tracking'].includes(pathname) && !pathname.startsWith('/chat') && !pathname.startsWith('/provider');
+  const showTabs = [...tabs, ...extra].some(({ to }) => to === pathname);
+  const banner = !isProvider && order && !['/offers', '/tracking'].includes(pathname) && !pathname.startsWith('/chat') && !pathname.startsWith('/provider');
 
   return (
     <div className="min-h-dvh md:flex">
@@ -51,7 +59,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </Link>
         )}
         {showTabs && (
-          <nav className="pointer-events-auto grid grid-cols-4 border-t border-white/10 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+          <nav className={cx('pointer-events-auto grid border-t border-white/10 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden', tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-4')}>
             {tabs.map(({ to, icon: Icon, label }) => (
               <NavLink key={to} to={to} end className={({ isActive }) => cx('flex flex-col items-center gap-1 py-2.5 text-[11px] font-bold transition', isActive ? 'text-accent' : 'text-muted')}>
                 <Icon className="size-5" />{label}
