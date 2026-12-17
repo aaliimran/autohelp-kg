@@ -37,15 +37,30 @@ describe('toPlace', () => {
 });
 
 describe('searchPlaces', () => {
+  it('asks our own endpoint, not the third party directly', async () => {
+    fetchMock.mockResolvedValue(reply([]));
+    await searchPlaces('Чуй 155', near);
+    const url = String(fetchMock.mock.calls[0][0]);
+    expect(url.startsWith('/api/geocode?')).toBe(true);
+    expect(url).not.toContain('photon.komoot.io');
+  });
+
   it('asks for results near the user and inside Bishkek', async () => {
     fetchMock.mockResolvedValue(reply([]));
     await searchPlaces('Чуй 155', near);
     const url = String(fetchMock.mock.calls[0][0]);
-    expect(url).toContain('photon.komoot.io/api/');
     expect(url).toContain(`q=${encodeURIComponent('Чуй 155')}`);
-    expect(url).toContain('lat=42.87607');
-    expect(url).toContain('lon=74.60368');
     expect(url).toContain('bbox=74.45,42.78,74.75,42.97');
+  });
+
+  it('blurs the position used to rank results to about 1 km', async () => {
+    fetchMock.mockResolvedValue(reply([]));
+    await searchPlaces('кафе', near);
+    const url = String(fetchMock.mock.calls[0][0]);
+    expect(url).toContain('lat=42.88');
+    expect(url).toContain('lon=74.60');
+    expect(url).not.toContain('42.87607');
+    expect(url).not.toContain('74.60368');
   });
 
   it('does not call the service for very short text', async () => {

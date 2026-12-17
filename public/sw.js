@@ -1,6 +1,6 @@
 // Minimal offline shell. Build assets have hashed names, so cache-first is safe for them;
 // page navigations go to the network first and fall back to the cached shell.
-const CACHE = 'autohelp-v1';
+const CACHE = 'autohelp-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -17,7 +17,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // API answers (address search) must always be fresh: never cache them or serve them from the cache.
+  if (url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(

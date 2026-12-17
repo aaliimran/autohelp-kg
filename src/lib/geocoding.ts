@@ -1,9 +1,10 @@
 import { BISHKEK_BOUNDS, isInBishkek } from './geo';
 import type { LatLng, Place } from './types';
 
-// Photon: a public search over OpenStreetMap data, built for search-as-you-type.
-// Fine for a prototype; for production use your own instance or the 2GIS API.
-const PHOTON_URL = 'https://photon.komoot.io/api/';
+// Search over OpenStreetMap data (Photon), built for search-as-you-type. The browser asks our own
+// /api/geocode, which forwards to Photon: Photon blocks browser requests from *.vercel.app (see api/geocode.ts).
+// Fine for a prototype; for production use your own Photon instance or the 2GIS API.
+const GEOCODE_URL = '/api/geocode';
 const TIMEOUT_MS = 4000;
 const MIN_QUERY_LENGTH = 2;
 const MAX_RESULTS = 6;
@@ -33,7 +34,10 @@ export async function searchPlaces(query: string, near: LatLng): Promise<Place[]
   if (text.length < MIN_QUERY_LENGTH) return [];
 
   const { west, south, east, north } = BISHKEK_BOUNDS;
-  const url = `${PHOTON_URL}?q=${encodeURIComponent(text)}&limit=10&lat=${near.lat}&lon=${near.lng}&bbox=${west},${south},${east},${north}`;
+  // The bias point is rounded to 2 decimals (about 1 km): enough to rank nearby places first, too coarse to
+  // reveal an exact position, and identical requests can be cached.
+  const [lat, lon] = [near.lat, near.lng].map((n) => n.toFixed(2));
+  const url = `${GEOCODE_URL}?q=${encodeURIComponent(text)}&limit=10&lat=${lat}&lon=${lon}&bbox=${west},${south},${east},${north}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {

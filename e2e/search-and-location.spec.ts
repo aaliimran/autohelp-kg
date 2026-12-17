@@ -11,7 +11,7 @@ const feature = (name: string, street: string, housenumber: string, lng: number,
 
 test.describe('address search', () => {
   test('finds an address that is not a known landmark and uses it as the pickup place', async ({ page }) => {
-    await page.route(/photon\.komoot\.io/, (route) => route.fulfill({
+    await page.route(/\/api\/geocode/, (route) => route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify({ type: 'FeatureCollection', features: [
         feature('Кафе «Тест»', 'улица Тестовая', '5', 74.605, 42.88, 111),
@@ -31,7 +31,7 @@ test.describe('address search', () => {
   });
 
   test('an order from a searched address starts from it, and the form can still switch back', async ({ page }) => {
-    await page.route(/photon\.komoot\.io/, (route) => route.fulfill({
+    await page.route(/\/api\/geocode/, (route) => route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify({ features: [feature('Кафе «Тест»', 'улица Тестовая', '5', 74.605, 42.88, 111)] }),
     }));
@@ -59,7 +59,7 @@ test.describe('address search', () => {
   });
 
   test('says so when nothing matches', async ({ page }) => {
-    await page.route(/photon\.komoot\.io/, (route) => route.fulfill({ contentType: 'application/json', body: '{"features":[]}' }));
+    await page.route(/\/api\/geocode/, (route) => route.fulfill({ contentType: 'application/json', body: '{"features":[]}' }));
     await signInAsDemoClient(page);
     await searchBox(page).fill('zzzzqq');
     await expect(page.getByText('Адрес не найден')).toBeVisible();
