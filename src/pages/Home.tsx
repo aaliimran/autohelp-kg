@@ -1,0 +1,109 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ChevronRight, LayoutDashboard, MapPin, Phone, Search, Siren, Truck, X } from 'lucide-react';
+import { Logo } from '../components/Layout';
+import MapView, { Pin, UserDot } from '../components/MapView';
+import { Button, card, CopyButton, cx, field, IconButton, Sheet, Skeleton } from '../components/ui';
+import { PLACES, PROVIDERS, SERVICES, serviceById } from '../lib/data';
+import { useStore } from '../lib/store';
+
+export default function Home() {
+  const { t, money, pickup, setPickup, order, createOrder } = useStore();
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const [sos, setSos] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const here = pickup ?? PLACES[0];
+  const results = PLACES.filter((p) => `${p.name} ${p.address}`.toLowerCase().includes(query.trim().toLowerCase()));
+
+  useEffect(() => {
+    const timer = setTimeout(() => setLoading(false), 700);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const urgentTow = () => {
+    if (order) return navigate(order.status === 'searching' ? '/offers' : '/tracking');
+    createOrder({ service: 'tow', pickup: here, destination: PLACES[6], description: 'SOS: нужна срочная эвакуация', price: serviceById('tow')!.base, urgent: true });
+    navigate('/offers');
+  };
+
+  return (
+    <>
+      <div className="mb-4 flex items-center justify-between gap-3 md:hidden">
+        <Logo />
+        <Link to="/dashboard" aria-label={t('dashboard')} className="grid size-11 place-items-center rounded-2xl border border-line bg-card"><LayoutDashboard className="size-5" /></Link>
+      </div>
+      <h1 className="mb-4 text-[1.7rem] font-extrabold leading-tight tracking-tight md:text-4xl">{t('greeting')}</h1>
+
+      <div className="relative z-30 mb-3">
+        <Search className="pointer-events-none absolute left-4 top-3.5 size-5 text-muted" />
+        <input className={cx(field, 'px-12')} aria-label={t('searchPlace')} placeholder={open ? t('searchPlace') : `${here.name}, ${here.address}`}
+          value={query} onChange={(e) => { setQuery(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} />
+        {open && (
+          <>
+            <IconButton label={t('close')} className="!absolute right-1 top-0.5 !border-0 !bg-transparent" onClick={() => { setOpen(false); setQuery(''); }}><X className="size-5" /></IconButton>
+            <ul className={cx(card, 'absolute inset-x-0 top-14 max-h-72 overflow-y-auto p-2')}>
+              {results.map((p) => (
+                <li key={p.id}>
+                  <button type="button" className="flex w-full items-center gap-3 rounded-2xl p-3 text-left hover:bg-raised"
+                    onClick={() => { setPickup(p); setOpen(false); setQuery(''); }}>
+                    <MapPin className="size-5 shrink-0 text-accent" />
+                    <span><span className="block font-bold">{p.name}</span><span className="block text-sm text-muted">{p.address}</span></span>
+                  </button>
+                </li>
+              ))}
+              {!results.length && <li className="p-4 text-sm text-muted">{t('nothingFound')}</li>}
+            </ul>
+          </>
+        )}
+      </div>
+
+      <div className="lg:grid lg:grid-cols-[1fr_360px] lg:gap-6">
+        <div className="relative h-[52vh] min-h-80 overflow-hidden rounded-3xl border border-white/5 lg:h-[calc(100dvh-13rem)]">
+          {loading ? <Skeleton className="h-full w-full !rounded-none" /> : (
+            <MapView className="h-full w-full" center={here} markers={[
+              { id: 'me', x: here.x, y: here.y, label: t('you'), node: <UserDot /> },
+              ...PROVIDERS.map((p) => ({ id: p.id, x: p.x, y: p.y, label: `${p.name}, ${p.eta} ${t('min')}`, onClick: () => navigate(`/provider/${p.id}`), node: <Pin><Truck className="size-5" /></Pin> })),
+            ]}>
+              <div className="absolute bottom-3 left-3 z-20 rounded-full border border-line bg-card/95 px-3 py-2 text-sm font-bold">
+                <span className="mr-2 inline-block size-2 rounded-full bg-accent" />{t('nearby')}: {PROVIDERS.length}
+              </div>
+              <button type="button" onClick={() => setSos(true)} className="absolute bottom-3 right-3 z-20 flex size-18 flex-col items-center justify-center rounded-full border-4 border-danger/30 bg-danger bg-clip-padding text-sm font-extrabold text-white shadow-xl shadow-danger/30 transition active:scale-95">
+                <Siren className="size-6" />{t('sos')}
+              </button>
+            </MapView>
+          )}
+        </div>
+
+        <section className="mt-5 lg:mt-0">
+          <h2 className="mb-3 font-extrabold">{t('services')}</h2>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+            {SERVICES.map(({ id, icon: Icon, base }) => (
+              <Link key={id} to={`/request/${id}`} className={cx(card, 'group flex flex-col gap-3 p-4 transition last:col-span-2 last:flex-row last:items-center hover:-translate-y-0.5 hover:border-accent/50 active:scale-[.98] lg:flex-row lg:items-center lg:last:col-span-1')}>
+                <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent/10 text-accent transition group-hover:bg-accent group-hover:text-ink"><Icon className="size-6" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-extrabold leading-snug">{t(`s_${id}`)}</span>
+                  <span className="mt-0.5 block text-sm text-muted">{t('from')} {money(Math.min(...serviceById(id)!.offers, base))}</span>
+                </span>
+                <ChevronRight className="hidden size-5 text-muted lg:block" />
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {sos && (
+        <Sheet title={t('sosTitle')} onClose={() => setSos(false)}>
+          <p className="mb-4 text-muted">{t('sosText')}</p>
+          <div className="mb-3 flex items-center gap-3 rounded-2xl bg-raised p-3">
+            <Phone className="size-6 text-danger" />
+            <div className="min-w-0 flex-1"><a href="tel:112" className="block select-all text-2xl font-extrabold">112</a><span className="text-sm text-muted">{t('sosCall')}</span></div>
+            <CopyButton text="112" />
+          </div>
+          <Button className="w-full !bg-danger !text-white" onClick={urgentTow}><Siren className="size-5" />{order ? t('openOrder') : `${t('sosTow')} · ${money(1500)}`}</Button>
+        </Sheet>
+      )}
+    </>
+  );
+}
