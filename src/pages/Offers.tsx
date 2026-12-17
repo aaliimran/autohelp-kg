@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { Radar, SearchX, Truck } from 'lucide-react';
 import ProviderCard from '../components/ProviderCard';
 import { Button, card, ConfirmButton, cx, EmptyState, PageHeader, Skeleton } from '../components/ui';
-import { PROVIDERS, providerById, serviceById } from '../lib/data';
+import { MIN_PRICE_SHARE, PROVIDERS, providerById, serviceById } from '../lib/data';
 import { useStore } from '../lib/store';
 
 export default function Offers() {
@@ -22,7 +22,7 @@ export default function Offers() {
   if (order.status !== 'searching') return <Navigate to="/tracking" replace />;
 
   const base = serviceById(order.service)!.base;
-  const tooLow = order.price < base * 0.4;
+  const tooLow = order.price < base * MIN_PRICE_SHARE;
   const offers = [...order.offers].sort((a, b) =>
     sort === 'price' ? a.price - b.price : sort === 'eta' ? a.eta - b.eta : providerById(b.providerId)!.rating - providerById(a.providerId)!.rating);
   const waiting = !tooLow && PROVIDERS.some((p) => !order.offers.some((o) => o.providerId === p.id));

@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { dict, interpolate, langIndex, type Key, type Lang } from '../i18n';
-import { PROVIDERS, SEED_HISTORY, serviceById } from './data';
-import { counterOffer } from './negotiation';
+import { backend } from './backend';
+import { SEED_HISTORY } from './data';
 import { usePersistentState } from './persist';
 import type { Message, Offer, Order, Place, ServiceId } from './types';
 
@@ -17,7 +17,7 @@ export interface Draft { service: ServiceId; pickup: Place; destination?: Place;
 
 export type Theme = 'system' | 'dark' | 'light';
 
-const REPLY_KEY = { agree: 'msgAgree', ok: 'msgOk', counter: 'msgCounter', min: 'msgMin' } as const;
+const REPLY_KEY = { askPrice: 'msgAskPrice', agree: 'msgAgree', ok: 'msgOk', counter: 'msgCounter', min: 'msgMin' } as const;
 const MONEY_LOCALE: Record<Lang, string> = { ru: 'ru-RU', en: 'en-GB', ky: 'ru-RU' };
 
 function useAppState() {
@@ -50,45 +50,23 @@ function useAppState() {
     setChats((c) => ({ ...c, [offer.providerId]: [{ from: 'them', text: greeting }] }));
   };
 
-  // Mock marketplace: providers answer one by one while the order is searching.
+  // Providers answer while the order is searching. Raising the price (a new round) restarts the search.
   useEffect(() => {
-    const o = orderRef.current;
-    if (!o || o.status !== 'searching') return;
-    const service = serviceById(o.service)!;
-    if (o.price < service.base * 0.4) return;
-    // Providers that already answered are skipped, so a reload doesn't reset negotiated prices and chats.
-    const timers = PROVIDERS.flatMap((p, i) => o.offers.some((x) => x.providerId === p.id) ? [] : [
-      setTimeout(() => {
-        const price = service.offers[i];
-        addOffer(o.id, { providerId: p.id, price, eta: p.eta, distance: p.distance }, t('msgGreet', { eta: p.eta, price }));
-      }, 1800 + i * 1400),
-    ]);
-    return () => timers.forEach(clearTimeout);
+    if (!order || order.status !== 'searching') return;
+    return backend.watchOffers(order, (offer) =>
+      addOffer(order.id, offer, t('msgGreet', { eta: offer.eta, price: offer.price })));
   }, [order?.id, order?.round, order?.status === 'searching']);
 
-  // Order lifecycle after an offer is accepted.
+  // The backend moves an accepted order along its stages.
   useEffect(() => {
     if (!order) return;
-    const { id, status } = order;
-    if (status === 'accepted') {
-      const timer = setTimeout(() => patch(id, () => ({ status: 'enroute' })), 2500);
-      return () => clearTimeout(timer);
-    }
-    if (status === 'enroute') {
-      const timer = setInterval(() => patch(id, (o) => {
-        if (o.status !== 'enroute') return {};
-        const progress = Math.min(1, o.progress + 0.02);
-        return progress >= 1 ? { progress, status: 'inprogress' } : { progress };
-      }), 500);
-      return () => clearInterval(timer);
-    }
-    if (status === 'inprogress') {
-      const timer = setTimeout(() => patch(id, () => ({ status: 'completed' })), 8000);
-      return () => clearTimeout(timer);
-    }
-    if (status === 'completed') {
-      setHistory((h) => (h.some((x) => x.id === id) ? h : [order, ...h]));
-    }
+    return backend.watchProgress(order, (change) => patch(order.id, change));
+  }, [order?.id, order?.status]);
+
+  // A completed order is kept in the history even if the customer never taps "Done".
+  useEffect(() => {
+    if (order?.status !== 'completed') return;
+    setHistory((h) => (h.some((x) => x.id === order.id) ? h : [order, ...h]));
   }, [order?.id, order?.status]);
 
   const createOrder = (draft: Draft) => {
@@ -126,7 +104,6 @@ function useAppState() {
     setOrder(null);
   };
 
-  // Negotiation: the mock provider goes down to 85% of the current offer.
   const sendMessage = (providerId: string, text: string, proposed?: number) => {
     const current = order?.offers.find((x) => x.providerId === providerId);
     if (!order || !current) return;
@@ -134,20 +111,16 @@ function useAppState() {
     addMessage(providerId, { from: 'me', text });
     if (providerId === 'me') return;
     setTyping(providerId);
-    setTimeout(() => {
+    backend.reply(current, proposed).then((answer) => {
       const live = orderRef.current;
       setTyping(null);
+      // The order may have been cancelled, accepted or replaced while the provider was "typing".
       if (!live || live.id !== orderId || live.status !== 'searching') return;
-      let reply = t('msgAskPrice');
-      let price = current.price;
-      if (proposed !== undefined) {
-        const answer = counterOffer(current.price, proposed);
-        price = answer.price;
-        reply = t(REPLY_KEY[answer.kind], { price });
-        patch(orderId, (o) => ({ offers: o.offers.map((x) => (x.providerId === providerId ? { ...x, price } : x)) }));
+      if (answer.kind !== 'askPrice') {
+        patch(orderId, (o) => ({ offers: o.offers.map((x) => (x.providerId === providerId ? { ...x, price: answer.price } : x)) }));
       }
-      addMessage(providerId, { from: 'them', text: reply });
-    }, 1300);
+      addMessage(providerId, { from: 'them', text: t(REPLY_KEY[answer.kind], { price: answer.price }) });
+    });
   };
 
   const toggleFavorite = (id: string) => setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));

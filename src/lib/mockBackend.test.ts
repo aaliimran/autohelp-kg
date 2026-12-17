@@ -1,0 +1,113 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PLACES, PROVIDERS } from './data';
+import { mockBackend } from './mockBackend';
+import type { Offer, Order } from './types';
+
+const makeOrder = (override: Partial<Order> = {}): Order => ({
+  id: 'AH-1', service: 'battery', pickup: PLACES[0], description: '', price: 600, urgent: false,
+  status: 'searching', offers: [], round: 0, progress: 0, date: '2026-01-01T00:00:00.000Z', ...override,
+});
+
+beforeEach(() => { vi.useFakeTimers(); });
+afterEach(() => { vi.useRealTimers(); });
+
+describe('watchOffers', () => {
+  it('delivers one offer per provider, spaced out over time', () => {
+    const offers: Offer[] = [];
+    mockBackend.watchOffers(makeOrder(), (o) => offers.push(o));
+    vi.advanceTimersByTime(1800);
+    expect(offers.map((o) => o.providerId)).toEqual(['p1']);
+    vi.advanceTimersByTime(1400);
+    expect(offers.map((o) => o.providerId)).toEqual(['p1', 'p2']);
+    vi.advanceTimersByTime(1400);
+    expect(offers.map((o) => o.providerId)).toEqual(['p1', 'p2', 'p3']);
+    expect(offers.map((o) => o.price)).toEqual([600, 500, 800]);
+  });
+
+  it('skips providers who already answered, keeping negotiated prices after a reload', () => {
+    const answered: Offer = { providerId: 'p1', price: 550, eta: 8, distance: 2.1 };
+    const offers: Offer[] = [];
+    mockBackend.watchOffers(makeOrder({ offers: [answered] }), (o) => offers.push(o));
+    vi.advanceTimersByTime(10_000);
+    expect(offers.map((o) => o.providerId)).toEqual(['p2', 'p3']);
+  });
+
+  it('sends nothing when the price is far below the usual rate', () => {
+    const offers: Offer[] = [];
+    mockBackend.watchOffers(makeOrder({ price: 100 }), (o) => offers.push(o));
+    vi.advanceTimersByTime(10_000);
+    expect(offers).toHaveLength(0);
+  });
+
+  it('stops when the returned function is called', () => {
+    const offers: Offer[] = [];
+    const stop = mockBackend.watchOffers(makeOrder(), (o) => offers.push(o));
+    stop();
+    vi.advanceTimersByTime(10_000);
+    expect(offers).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('covers every provider in the catalogue', () => {
+    const offers: Offer[] = [];
+    mockBackend.watchOffers(makeOrder(), (o) => offers.push(o));
+    vi.advanceTimersByTime(10_000);
+    expect(offers).toHaveLength(PROVIDERS.length);
+  });
+});
+
+describe('reply', () => {
+  const offer: Offer = { providerId: 'p1', price: 1000, eta: 8, distance: 2.1 };
+
+  it('asks for a price when none was proposed', async () => {
+    const reply = mockBackend.reply(offer);
+    await vi.advanceTimersByTimeAsync(1300);
+    await expect(reply).resolves.toEqual({ kind: 'askPrice', price: 1000 });
+  });
+
+  it('answers a proposal with the negotiation rules', async () => {
+    const reply = mockBackend.reply(offer, 900);
+    await vi.advanceTimersByTimeAsync(1300);
+    await expect(reply).resolves.toEqual({ kind: 'ok', price: 900 });
+  });
+});
+
+describe('watchProgress', () => {
+  /** Applies every change to a local copy, the way the store does. */
+  const run = (order: Order) => {
+    const state = { order };
+    const stop = mockBackend.watchProgress(order, (change) => { state.order = { ...state.order, ...change(state.order) }; });
+    return { state, stop };
+  };
+
+  it('moves an accepted order to enroute', () => {
+    const { state } = run(makeOrder({ status: 'accepted' }));
+    vi.advanceTimersByTime(2500);
+    expect(state.order.status).toBe('enroute');
+  });
+
+  it('drives progress to 1 and then switches to inprogress', () => {
+    const { state } = run(makeOrder({ status: 'enroute' }));
+    vi.advanceTimersByTime(26_000);
+    expect(state.order.progress).toBe(1);
+    expect(state.order.status).toBe('inprogress');
+  });
+
+  it('completes the job after it has been in progress for a while', () => {
+    const { state } = run(makeOrder({ status: 'inprogress', progress: 1 }));
+    vi.advanceTimersByTime(8000);
+    expect(state.order.status).toBe('completed');
+  });
+
+  it('starts no timers for searching or completed orders', () => {
+    run(makeOrder({ status: 'searching' }));
+    run(makeOrder({ status: 'completed' }));
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('cleans up its timer when stopped', () => {
+    const { stop } = run(makeOrder({ status: 'enroute' }));
+    stop();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});

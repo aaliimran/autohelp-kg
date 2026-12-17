@@ -51,7 +51,9 @@ CI (GitHub Actions) на каждый push и pull request запускает li
 src/i18n.ts          строки ru / ky / en
 src/lib/types.ts     типы заказа, предложения, исполнителя
 src/lib/data.ts      услуги, места, исполнители (мок)
-src/lib/store.tsx    состояние, симуляция рынка и жизненного цикла заказа
+src/lib/store.tsx    состояние и действия (без таймеров и симуляции)
+src/lib/backend.ts   интерфейс «другой стороны» рынка и единственная точка подмены
+src/lib/mockBackend.ts  симуляция исполнителей: отклики, торг, этапы заказа
 src/lib/persist.ts   useState с сохранением в localStorage
 src/components/      кнопки, карточки, карта, навигация
 src/pages/           экраны
@@ -81,4 +83,4 @@ scripts/make-icons.mjs  генератор PNG-иконок (node scripts/make-i
 - [x] Линтер, тесты (Vitest) и CI
 - [x] PWA: манифест, иконки, офлайн-оболочка
 - [x] Светлая тема
-- [ ] Разделить `store.tsx` на API-слой, моки и состояние
+- [x] Отделить симуляцию от состояния (`lib/backend.ts`): для реального бэкенда нужно реализовать один интерфейс

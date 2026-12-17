@@ -52,14 +52,14 @@ export default function Dashboard() {
   return (
     <div className="mx-auto max-w-xl space-y-3">
       <PageHeader title={t('dashboard')} to="/" back={user?.role !== 'provider'} />
-            {user && (
-        <div className={cx(card, 'flex items-center justify-between gap-3 p-4')}>
+      {user && (
+        <div className={cx(card, 'space-y-3 p-4')}>
           <div className="min-w-0">
             <p className="truncate font-extrabold">{user.name}</p>
             <p className="truncate text-sm text-muted">{user.car}</p>
           </div>
           {user.services && user.services.length > 0 && (
-            <div className="flex flex-wrap justify-end gap-1">
+            <div className="flex flex-wrap gap-1.5">
               {user.services.map((s) => (
                 <span key={s} className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-bold text-accent">
                   {t(`s_${s}`)}

@@ -10,6 +10,9 @@ export const SERVICES = [
 ] as const;
 
 export const serviceById = (id: string) => SERVICES.find((s) => s.id === id);
+
+/** Providers ignore requests priced below this share of the service's usual rate. */
+export const MIN_PRICE_SHARE = 0.4;
 export const isServiceId = (id: string): id is ServiceId => SERVICES.some((s) => s.id === id);
 
 // Coordinates are on the schematic map (1200 x 1200), not GPS.
