@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { backend } from './backend';
+import { mergePlaces, searchLandmarks } from './places';
 import type { LatLng, Place } from './types';
 
 const DEBOUNCE_MS = 350;
@@ -22,4 +23,10 @@ export function usePlaceSearch(query: string, near: LatLng): { places: Place[]; 
 
   const fresh = active && answer.text === text;
   return { places: fresh ? answer.places : [], loading: active && !fresh };
+}
+
+/** Everything a place field offers for a text: instant landmarks plus addresses from the search service. */
+export function usePlaceResults(query: string, near: LatLng): { results: Place[]; searching: boolean } {
+  const { places, loading } = usePlaceSearch(query, near);
+  return { results: mergePlaces(searchLandmarks(query), places), searching: loading };
 }

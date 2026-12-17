@@ -1,10 +1,12 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Camera, ClipboardList, Flag, MapPin, Search, Trash2 } from 'lucide-react';
+import PlaceField from '../components/PlaceField';
 import { Button, card, cx, EmptyState, field, PageHeader, PriceStepper } from '../components/ui';
 import { isServiceId, PLACES, serviceById } from '../lib/data';
+import { isSameSpot } from '../lib/places';
 import { useStore } from '../lib/store';
-import type { ServiceId } from '../lib/types';
+import type { Place, ServiceId } from '../lib/types';
 
 export default function Request() {
   const { service = '' } = useParams();
@@ -19,10 +21,11 @@ function Form({ id }: { id: ServiceId }) {
   const [photo, setPhoto] = useState<string>();
   const [photoError, setPhotoError] = useState(false);
   const [price, setPrice] = useState<number>(base);
-  const [destId, setDestId] = useState('vefa');
+  const here = pickup ?? PLACES[0];
+  const [dest, setDest] = useState<Place>(() => PLACES.find((p) => p.id === 'vefa' && p.id !== here.id) ?? PLACES.find((p) => p.id !== here.id)!);
+  const [destError, setDestError] = useState(false);
   const [error, setError] = useState(false);
   const [sending, setSending] = useState(false);
-  const here = pickup ?? PLACES[0];
   // A place found by address search or GPS is not one of the landmarks, but it must still be selectable here.
   const pickupOptions = PLACES.some((p) => p.id === here.id) ? PLACES : [here, ...PLACES];
 
@@ -41,8 +44,9 @@ function Form({ id }: { id: ServiceId }) {
     e.preventDefault();
     if (sending) return;
     if (price < 100) return setError(true);
+    if (id === 'tow' && isSameSpot(dest, here)) return setDestError(true);
     setSending(true);
-    createOrder({ service: id, pickup: here, destination: id === 'tow' ? PLACES.find((p) => p.id === destId) : undefined, description, photo, price })
+    createOrder({ service: id, pickup: here, destination: id === 'tow' ? dest : undefined, description, photo, price })
       .then(() => navigate('/offers'))
       .catch(() => setSending(false));
   };
@@ -73,12 +77,11 @@ function Form({ id }: { id: ServiceId }) {
           </select>
         </label>
         {id === 'tow' && (
-          <label className="block">
+          <div>
             <span className="mb-2 flex items-center gap-2 text-sm font-bold text-muted"><Flag className="size-4" />{t('dest')}</span>
-            <select className={field} value={destId} onChange={(e) => setDestId(e.target.value)}>
-              {PLACES.filter((p) => p.id !== here.id).map((p) => <option key={p.id} value={p.id}>{p.name}, {p.address}</option>)}
-            </select>
-          </label>
+            <PlaceField className="z-20" value={dest} onSelect={(p) => { setDest(p); setDestError(false); }} near={here} ariaLabel={t('dest')} />
+            {destError && <p role="alert" className="mt-2 text-sm text-danger">{t('destSame')}</p>}
+          </div>
         )}
       </div>
 

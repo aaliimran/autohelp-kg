@@ -1,15 +1,14 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronRight, LayoutDashboard, LoaderCircle, LocateFixed, MapPin, Phone, Search, Siren, Truck, X } from 'lucide-react';
+import { ChevronRight, LayoutDashboard, LoaderCircle, LocateFixed, Phone, Siren, Truck } from 'lucide-react';
 import { Logo } from '../components/Layout';
 import { Pin, UserDot } from '../components/map/markers';
-import { Button, card, CopyButton, cx, field, IconButton, Sheet, Skeleton } from '../components/ui';
+import PlaceField from '../components/PlaceField';
+import { Button, card, CopyButton, cx, IconButton, Sheet, Skeleton } from '../components/ui';
 import type { Key } from '../i18n';
 import { PLACES, PROVIDERS, SERVICES, serviceById } from '../lib/data';
-import { distanceKm, estimateTrip, isInBishkek } from '../lib/geo';
+import { estimateTrip, isInBishkek } from '../lib/geo';
 import { useStore } from '../lib/store';
-import type { Place } from '../lib/types';
-import { usePlaceSearch } from '../lib/usePlaceSearch';
 
 // The map library is large, so it loads only when a screen with a map opens.
 const MapView = lazy(() => import('../components/map/MapView'));
@@ -17,21 +16,11 @@ const MapView = lazy(() => import('../components/map/MapView'));
 export default function Home() {
   const { t, money, pickup, setPickup, order, createOrder } = useStore();
   const navigate = useNavigate();
-  const [query, setQuery] = useState('');
-  const [open, setOpen] = useState(false);
   const [sos, setSos] = useState(false);
   const [creating, setCreating] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<Key | null>(null);
   const here = pickup ?? PLACES[0];
-  const needle = query.trim().toLowerCase();
-  const landmarks = PLACES.filter((p) => `${p.name} ${p.address}`.toLowerCase().includes(needle));
-  const { places: found, loading: searching } = usePlaceSearch(query, here);
-  // Known landmarks first (instant), then addresses from the map data, minus the ones already listed.
-  const results: Place[] = [
-    ...landmarks,
-    ...found.filter((f) => !landmarks.some((l) => l.name.toLowerCase() === f.name.toLowerCase() || distanceKm(l, f) < 0.15)),
-  ];
 
   const urgentTow = () => {
     if (order) return navigate(order.status === 'searching' ? '/offers' : '/tracking');
@@ -56,8 +45,6 @@ export default function Home() {
         const spot = { lat: coords.latitude, lng: coords.longitude };
         if (!isInBishkek(spot)) return setLocateError('outsideBishkek');
         setPickup({ id: 'gps', name: t('myLocation'), address: `${spot.lat.toFixed(4)}, ${spot.lng.toFixed(4)}`, ...spot });
-        setOpen(false);
-        setQuery('');
       },
       (error) => {
         setLocating(false);
@@ -75,34 +62,12 @@ export default function Home() {
       </div>
       <h1 className="mb-4 text-[1.7rem] font-extrabold leading-tight tracking-tight md:text-4xl">{t('greeting')}</h1>
 
-      <div className="relative z-30 mb-3">
-        <Search className="pointer-events-none absolute left-4 top-3.5 size-5 text-muted" />
-        <input className={cx(field, 'px-12')} aria-label={t('searchPlace')} placeholder={open ? t('searchPlace') : `${here.name}, ${here.address}`}
-          value={query} onChange={(e) => { setQuery(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} />
-        {!open && (
+      <PlaceField className="z-30 mb-3" value={here} onSelect={setPickup} near={here} ariaLabel={t('searchPlace')}
+        trailing={(
           <IconButton label={t('useMyLocation')} className="!absolute right-1 top-0.5 !border-0 !bg-transparent" disabled={locating} onClick={locate}>
             {locating ? <LoaderCircle className="size-5 animate-spin" /> : <LocateFixed className="size-5 text-accent" />}
           </IconButton>
-        )}
-        {open && (
-          <>
-            <IconButton label={t('close')} className="!absolute right-1 top-0.5 !border-0 !bg-transparent" onClick={() => { setOpen(false); setQuery(''); }}><X className="size-5" /></IconButton>
-            <ul className={cx(card, 'absolute inset-x-0 top-14 max-h-72 overflow-y-auto p-2')}>
-              {results.map((p) => (
-                <li key={p.id}>
-                  <button type="button" className="flex w-full items-center gap-3 rounded-2xl p-3 text-left hover:bg-raised"
-                    onClick={() => { setPickup(p); setOpen(false); setQuery(''); }}>
-                    <MapPin className="size-5 shrink-0 text-accent" />
-                    <span><span className="block font-bold">{p.name}</span><span className="block text-sm text-muted">{p.address}</span></span>
-                  </button>
-                </li>
-              ))}
-              {!results.length && <li className="p-4 text-sm text-muted">{searching ? t('searchingPlaces') : t('nothingFound')}</li>}
-              {!!results.length && searching && <li className="px-4 py-2 text-xs text-muted">{t('searchingPlaces')}</li>}
-            </ul>
-          </>
-        )}
-      </div>
+        )} />
       {locateError && <p role="alert" className="-mt-1 mb-3 text-sm text-danger">{t(locateError)}</p>}
 
       <div className="lg:grid lg:grid-cols-[1fr_360px] lg:gap-6">

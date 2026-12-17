@@ -169,6 +169,7 @@ export const dict = {
   mapUnavailable: ['Карта недоступна на этом устройстве', 'The map is unavailable on this device', 'Бул түзмөктө карта жеткиликсиз'],
   useMyLocation: ['Использовать моё местоположение', 'Use my location', 'Менин жайгашкан жеримди колдонуу'],
   myLocation: ['Моё местоположение', 'My location', 'Менин жайгашкан жерим'],
+  destSame: ['Пункт назначения совпадает с местом подачи. Выберите другое место.', 'The destination is the same as the pickup place. Pick another one.', 'Жеткирүү жери алып кетүү жери менен бирдей. Башка жерди тандаңыз.'],
   searchingPlaces: ['Ищем адреса…', 'Searching addresses…', 'Даректерди издеп жатабыз…'],
   locationDenied: ['Доступ к геолокации запрещён. Разрешите его в настройках браузера или выберите место из списка.', 'Location access is blocked. Allow it in your browser settings or pick a place from the list.', 'Жайгашкан жерге уруксат берилген жок. Браузердин жөндөөлөрүнөн уруксат бериңиз же тизмеден тандаңыз.'],
   locationFailed: ['Не удалось определить местоположение. Выберите место из списка.', 'Could not get your location. Pick a place from the list.', 'Жайгашкан жерди аныктоо мүмкүн болбоду. Тизмеден тандаңыз.'],

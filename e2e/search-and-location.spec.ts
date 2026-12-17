@@ -102,3 +102,65 @@ test.describe('my location', () => {
     await requestService(page, 'fuel');
   });
 });
+
+test.describe('tow destination', () => {
+  const stubSearch = (page: import('@playwright/test').Page) => page.route(/\/api\/geocode/, (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ features: [feature('Автосервис «Тест»', 'улица Сервисная', '7', 74.63, 42.89, 333)] }),
+  }));
+  const destination = (page: import('@playwright/test').Page) => page.getByLabel('Куда доставить');
+
+  test('the destination can be any address, not only a landmark', async ({ page }) => {
+    await stubSearch(page);
+    await signInAsDemoClient(page);
+    await page.goto('/request/tow');
+    await expect(destination(page)).toHaveAttribute('placeholder', /Vefa Center/); // the default
+
+    await destination(page).fill('Сервисная');
+    await page.getByRole('button', { name: /Автосервис «Тест»/ }).click();
+    await expect(destination(page)).toHaveAttribute('placeholder', /Автосервис «Тест»/);
+
+    await page.getByRole('button', { name: 'Найти помощь' }).click();
+    await expect(page).toHaveURL(/\/offers$/);
+    expect(await stored(page, 'order')).toMatchObject({ destination: { id: 'osm:W333', lat: 42.89, lng: 74.63 } });
+  });
+
+  test('landmarks are offered for the destination without typing anything', async ({ page }) => {
+    await signInAsDemoClient(page);
+    await page.goto('/request/tow');
+    await destination(page).click();
+    await expect(page.getByRole('button', { name: /Asia Mall/ })).toBeVisible();
+  });
+
+  test('refuses a destination that is the pickup place', async ({ page }) => {
+    await signInAsDemoClient(page); // the default pickup is Ala-Too Square
+    await page.goto('/request/tow');
+    await destination(page).fill('Ала-Тоо');
+    await page.getByRole('button', { name: /Площадь Ала-Тоо/ }).click();
+    await page.getByRole('button', { name: 'Найти помощь' }).click();
+    await expect(page.getByRole('alert')).toHaveText(/Пункт назначения совпадает с местом подачи/);
+    await expect(page).toHaveURL(/\/request\/tow$/);
+    expect(await stored(page, 'order')).toBeNull();
+  });
+
+  test('the error goes away once another place is chosen', async ({ page }) => {
+    await signInAsDemoClient(page);
+    await page.goto('/request/tow');
+    await destination(page).fill('Ала-Тоо');
+    await page.getByRole('button', { name: /Площадь Ала-Тоо/ }).click();
+    await page.getByRole('button', { name: 'Найти помощь' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+
+    await destination(page).fill('Asia');
+    await page.getByRole('button', { name: /Asia Mall/ }).click();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Найти помощь' }).click();
+    await expect(page).toHaveURL(/\/offers$/);
+  });
+
+  test('other services do not ask for a destination', async ({ page }) => {
+    await signInAsDemoClient(page);
+    await page.goto('/request/battery');
+    await expect(destination(page)).toHaveCount(0);
+  });
+});
