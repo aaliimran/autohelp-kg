@@ -1,0 +1,55 @@
+import { useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import Layout from './components/Layout';
+import { StoreProvider, useStore } from './lib/store';
+import { Favorites, History, Profile, Settings } from './pages/Account';
+import Auth from './pages/Auth';
+import Chat from './pages/Chat';
+import Dashboard from './pages/Dashboard';
+import Home from './pages/Home';
+import Offers from './pages/Offers';
+import ProviderProfile from './pages/ProviderProfile';
+import Request from './pages/Request';
+import Tracking from './pages/Tracking';
+
+export default function App() {
+  return (
+    <StoreProvider>
+      <Screens />
+    </StoreProvider>
+  );
+}
+
+function Screens() {
+  const { user, lang } = useStore();
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+
+  if (!user) {
+    return (
+      <Routes>
+        <Route path="/login" element={<Auth />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
+  }
+  return (
+    <Layout>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/request/:service" element={<Request />} />
+        <Route path="/offers" element={<Offers />} />
+        <Route path="/chat/:id" element={<Chat />} />
+        <Route path="/provider/:id" element={<ProviderProfile />} />
+        <Route path="/tracking" element={<Tracking />} />
+        <Route path="/history" element={<History />} />
+        <Route path="/favorites" element={<Favorites />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Layout>
+  );
+}

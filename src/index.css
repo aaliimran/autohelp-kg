@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #101114;
+  --color-card: #1b1d22;
+  --color-raised: #24272e;
+  --color-line: #2e323a;
+  --color-accent: #b7f34a;
+  --color-ink: #101114;
+  --color-muted: #9aa0ab;
+  --color-danger: #ff5a52;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --animate-rise: rise .35s cubic-bezier(.2,.8,.2,1) both;
+  --animate-sheet: sheet .3s cubic-bezier(.2,.8,.2,1) both;
+  --animate-radar: radar 2s ease-out infinite;
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  @keyframes rise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+  @keyframes sheet { from { transform: translateY(100%) } to { transform: none } }
+  @keyframes radar { from { transform: scale(.35); opacity: .9 } to { transform: scale(1); opacity: 0 } }
+  @keyframes shimmer { 50% { opacity: .45 } }
+}
+
+:root { color-scheme: dark; }
+body { margin: 0; background: var(--color-bg); color: #fff; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+input, textarea, select { font-size: 16px; }
+input[type=number]::-webkit-inner-spin-button { display: none; }
+input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
