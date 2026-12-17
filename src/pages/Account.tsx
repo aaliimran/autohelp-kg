@@ -11,7 +11,7 @@ import type { Theme } from '../lib/store';
 const Wrap = ({ children }: { children: ReactNode }) => <div className="mx-auto max-w-xl space-y-3">{children}</div>;
 
 export function Profile() {
-  const { t, money, user, setUser, history, favorites, logout } = useStore();
+  const { t, money, user, updateProfile, history, favorites, logout } = useStore();
   const [form, setForm] = useState(user!);
   const [saved, setSaved] = useState(false);
   const done = history.filter((o) => o.status === 'completed');
@@ -32,7 +32,7 @@ export function Profile() {
   const save = (e: FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) return;
-    setUser(form);
+    updateProfile(form);
     setSaved(true);
   };
   const edit = (patch: Partial<typeof form>) => { setForm({ ...form, ...patch }); setSaved(false); };
@@ -134,7 +134,7 @@ export function Favorites() {
 }
 
 export function Settings() {
-  const { t, lang, setLang, theme, setTheme, notifications, setNotifications, history, setHistory, logout } = useStore();
+  const { t, lang, setLang, theme, setTheme, notifications, setNotifications, history, clearHistory, logout } = useStore();
   const languages: [Lang, string][] = [['ru', 'Русский'], ['ky', 'Кыргызча'], ['en', 'English']];
   const themes: [Theme, Key][] = [['system', 'themeSystem'], ['dark', 'themeDark'], ['light', 'themeLight']];
   return (
@@ -156,7 +156,7 @@ export function Settings() {
         <Bell className="size-5 text-accent" /><span className="flex-1">{t('notifications')}</span>
         <span className={cx('flex h-7 w-12 rounded-full p-1 transition', notifications ? 'bg-accent' : 'bg-line')}><span className={cx('size-5 rounded-full bg-white shadow transition', notifications && 'translate-x-5')} /></span>
       </button>
-      {history.length > 0 && <ConfirmButton className="w-full" label={t('clearHistory')} confirmLabel={t('confirm') + '?'} onConfirm={() => setHistory([])} />}
+      {history.length > 0 && <ConfirmButton className="w-full" label={t('clearHistory')} confirmLabel={t('confirm') + '?'} onConfirm={clearHistory} />}
       <Button variant="ghost" className="w-full" onClick={logout}><LogOut className="size-5" />{t('logout')}</Button>
     </Wrap>
   );

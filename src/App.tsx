@@ -21,7 +21,7 @@ export default function App() {
 }
 
 function Screens() {
-  const { user, lang, theme } = useStore();
+  const { user, ready, lang, theme } = useStore();
   const { pathname } = useLocation();
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
@@ -37,6 +37,7 @@ function Screens() {
     return () => query.removeEventListener('change', apply);
   }, [theme]);
 
+  if (!ready) return <div role="status" aria-busy="true" className="min-h-dvh" />;
   if (!user) {
     return (
       <Routes>

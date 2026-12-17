@@ -6,11 +6,11 @@ import { Button, card, cx, field } from '../components/ui';
 import { backend } from '../lib/backend';
 import { SERVICES } from '../lib/data';
 import { useStore } from '../lib/store';
-import type { ServiceId } from '../lib/types';
+import type { ServiceId, User } from '../lib/types';
 import type { Lang } from '../i18n';
 
 export default function Auth() {
-  const { t, lang, setLang, setUser } = useStore();
+  const { t, lang, setLang, signIn } = useStore();
   const navigate = useNavigate();
   const [role, setRole] = useState<'client' | 'provider'>('client');
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -20,22 +20,29 @@ export default function Auth() {
   const [car, setCar] = useState('');
   const [services, setServices] = useState<ServiceId[]>(['fuel', 'battery']);
   const [code, setCode] = useState('');
-  const [error, setError] = useState<'nameError' | 'phoneError' | 'codeError' | 'carError' | 'servicesError' | null>(null);
+  const [error, setError] = useState<'nameError' | 'phoneError' | 'codeError' | 'carError' | 'servicesError' | 'signInError' | null>(null);
   const [busy, setBusy] = useState(false);
 
   const toggleService = (id: ServiceId) => {
     setServices((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
-  const enter = (userName: string, userPhone: string, userRole: 'client' | 'provider', userCar?: string, userServices?: ServiceId[]) => {
-    setUser({
-      name: userName,
-      phone: userPhone,
-      role: userRole,
-      car: userCar || (userRole === 'provider' ? 'Toyota Probox · 01 KG 555 HELP' : 'Toyota Camry · 01 KG 777 ABC'),
-      services: userRole === 'provider' ? (userServices ?? ['fuel', 'battery', 'tire']) : undefined,
-    });
-    navigate(userRole === 'provider' ? '/dashboard' : '/', { replace: true });
+  /** Signs in (the store loads the account's saved data) and opens the right home screen. */
+  const finish = async (account: User) => {
+    await signIn(account);
+    navigate(account.role === 'provider' ? '/dashboard' : '/', { replace: true });
+  };
+
+  const continueAsGuest = async (guestRole: User['role']) => {
+    if (busy) return;
+    setError(null);
+    setBusy(true);
+    try {
+      await finish(await backend.signInAsGuest(guestRole));
+    } catch {
+      setBusy(false);
+      setError('signInError');
+    }
   };
 
   const submit = async (e: FormEvent) => {
@@ -60,17 +67,22 @@ export default function Auth() {
         setBusy(false);
       }
     } else {
-      if (code.length !== 4) return setError('codeError');
+      if (code.length !== backend.codeLength) return setError('codeError');
       setError(null);
       setBusy(true);
+      let account: User;
       try {
-        await backend.verifyCode(fullPhone, code);
+        account = await backend.verifyCode(fullPhone, code, { name, role, car, services, register: mode === 'register' });
       } catch {
         setBusy(false);
         return setError('codeError');
       }
-      const defaultName = role === 'provider' ? 'Бакыт (Помощник)' : 'Айбек';
-      enter(mode === 'register' ? name.trim() : defaultName, fullPhone, role, car.trim(), services);
+      try {
+        await finish(account);
+      } catch {
+        setBusy(false);
+        setError('signInError');
+      }
     }
   };
 
@@ -170,19 +182,19 @@ export default function Auth() {
           </>
         ) : (
           <>
-            <input autoFocus className={cx(field, 'text-center tracking-[.6em]')} inputMode="numeric" autoComplete="one-time-code" placeholder="••••" aria-label={t('code')}
-              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))} />
-            <p className="text-sm text-muted">{t('demoCode')}</p>
+            <input autoFocus className={cx(field, 'text-center tracking-[.6em]')} inputMode="numeric" autoComplete="one-time-code" placeholder={'•'.repeat(backend.codeLength)} aria-label={t('code')}
+              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, backend.codeLength))} />
+            <p className="text-sm text-muted">{backend.kind === 'mock' ? t('demoCode') : t('smsHint')}</p>
           </>
         )}
 
-        {error && <p role="alert" className="text-sm text-danger">{t(error)}</p>}
+        {error && <p role="alert" className="text-sm text-danger">{t(error, { n: backend.codeLength })}</p>}
         <Button type="submit" className="w-full" loading={busy}>{step === 'phone' ? t('getCode') : t('confirm')}</Button>
       </form>
 
       <div className="grid gap-2">
-        <Button variant="secondary" onClick={() => enter('Айбек', '+996 700 123 456', 'client')}>{t('demoLogin')}</Button>
-        <Button variant="ghost" onClick={() => enter('Бакыт (Помощник)', '+996 555 987 654', 'provider')}>{t('demoProviderLogin')}</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => continueAsGuest('client')}>{t('demoLogin')}</Button>
+        <Button variant="ghost" disabled={busy} onClick={() => continueAsGuest('provider')}>{t('demoProviderLogin')}</Button>
       </div>
     </div>
   );

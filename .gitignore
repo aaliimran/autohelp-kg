@@ -5,3 +5,9 @@ playwright-report
 test-results
 
 .vercel
+
+.env
+.env.local
+.env.*.local
+supabase/.temp
+supabase/.branches

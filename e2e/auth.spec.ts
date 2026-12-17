@@ -12,7 +12,7 @@ test.describe('sign-in', () => {
 
     await code.fill('123');
     await page.getByRole('button', { name: 'Подтвердить' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Нужно 4 цифры.');
+    await expect(page.getByRole('alert')).toHaveText('Введите код из 4 цифр.');
 
     await code.fill('1234');
     await page.getByRole('button', { name: 'Подтвердить' }).click();

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLACES, PROVIDERS } from './data';
 import { mockBackend } from './mockBackend';
-import type { Draft, Offer, Order } from './types';
+import type { Draft, Offer, Order, ProfileInput } from './types';
 
 const makeOrder = (override: Partial<Order> = {}): Order => ({
   id: 'AH-1', service: 'battery', pickup: PLACES[0], description: '', price: 600, urgent: false,
@@ -122,17 +122,42 @@ describe('sign-in', () => {
     expect(sent).toBe(true);
   });
 
-  it('accepts a 4-digit code', async () => {
-    const result = mockBackend.verifyCode('+996 700 123 456', '1234');
+  const login: ProfileInput = { name: '', role: 'client', car: '', services: ['fuel', 'battery'], register: false };
+  const registration: ProfileInput = { name: ' Нурлан ', role: 'provider', car: 'Isuzu Elf', services: ['tow'], register: true };
+
+  it('accepts a 4-digit code and returns the account', async () => {
+    const result = mockBackend.verifyCode('+996 700 123 456', '1234', login);
     await vi.advanceTimersByTimeAsync(900);
-    await expect(result).resolves.toBeUndefined();
+    await expect(result).resolves.toMatchObject({ name: 'Айбек', phone: '+996 700 123 456', role: 'client', services: undefined });
+  });
+
+  it('uses the details from the form when registering', async () => {
+    const result = mockBackend.verifyCode('+996 555 111 222', '1234', registration);
+    await vi.advanceTimersByTimeAsync(900);
+    await expect(result).resolves.toMatchObject({ name: 'Нурлан', role: 'provider', car: 'Isuzu Elf', services: ['tow'] });
+  });
+
+  it('fills in a default car when none is given', async () => {
+    const result = mockBackend.verifyCode('+996 700 123 456', '1234', login);
+    await vi.advanceTimersByTimeAsync(900);
+    expect((await result).car).toContain('Camry');
   });
 
   it('rejects a code that is not 4 digits', async () => {
-    const result = mockBackend.verifyCode('+996 700 123 456', '12');
+    const result = mockBackend.verifyCode('+996 700 123 456', '12', login);
     const assertion = expect(result).rejects.toThrow();
     await vi.advanceTimersByTimeAsync(900);
     await assertion;
+  });
+
+  it('has ready-made demo accounts for both roles', async () => {
+    expect(await mockBackend.signInAsGuest('client')).toMatchObject({ name: 'Айбек', role: 'client' });
+    expect(await mockBackend.signInAsGuest('provider')).toMatchObject({ role: 'provider', services: ['fuel', 'battery', 'tire'] });
+  });
+
+  it('keeps no account data of its own: that stays in the browser', async () => {
+    expect(await mockBackend.restoreSession()).toBeNull();
+    expect(await mockBackend.loadData()).toBeNull();
   });
 });
 

@@ -1,5 +1,6 @@
 import type { Backend, Reply } from './backend';
 import { MIN_PRICE_SHARE, PROVIDERS, serviceById } from './data';
+import { DEFAULT_CAR, DEMO_USERS } from './demoUsers';
 import { estimateTrip } from './geo';
 import { searchPlaces } from './geocoding';
 import { counterOffer } from './negotiation';
@@ -19,16 +20,42 @@ const TICK_MS = 500;
 const TICK_PROGRESS = 0.02;
 const JOB_DURATION_MS = 8000;
 
-/** In-browser simulation of providers: answers with timers and a fixed price list. */
+/**
+ * In-browser simulation: any 4-digit code signs in, providers answer with timers and a fixed price list.
+ * Account data lives in the browser's localStorage (see the store), so the data operations here do nothing.
+ */
 export const mockBackend: Backend = {
+  kind: 'mock',
+  codeLength: 4,
+
   async requestCode() {
     await delay(SMS_LATENCY_MS);
   },
 
-  async verifyCode(_phone, code) {
+  async verifyCode(phone, code, profile) {
     await delay(SMS_LATENCY_MS);
     if (!/^\d{4}$/.test(code)) throw new Error('Invalid code');
+    const provider = profile.role === 'provider';
+    return {
+      name: profile.register ? profile.name.trim() : DEMO_USERS[profile.role].name,
+      phone,
+      role: profile.role,
+      car: profile.car.trim() || DEFAULT_CAR[profile.role],
+      services: provider ? profile.services : undefined,
+    };
   },
+
+  async signInAsGuest(role) {
+    return DEMO_USERS[role];
+  },
+
+  async restoreSession() { return null; },
+  async signOut() {},
+  async saveProfile() {},
+  async loadData() { return null; },
+  async saveOrder() {},
+  async setFavorite() {},
+  async clearHistory() {},
 
   async createOrder(draft) {
     // Urgent (SOS) requests skip the artificial latency: nobody should wait in an emergency.

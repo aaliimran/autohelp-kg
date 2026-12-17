@@ -3,15 +3,7 @@ import { dict, interpolate, langIndex, type Key, type Lang } from '../i18n';
 import { backend } from './backend';
 import { SEED_HISTORY } from './data';
 import { usePersistentState } from './persist';
-import type { Draft, Message, Offer, Order, Place, ServiceId } from './types';
-
-export interface User {
-  name: string;
-  phone: string;
-  car: string;
-  role: 'client' | 'provider';
-  services?: ServiceId[];
-}
+import type { Draft, Message, Offer, Order, Place, User } from './types';
 
 export type Theme = 'system' | 'dark' | 'light';
 
@@ -30,6 +22,8 @@ function useAppState() {
   const [pickup, setPickup] = usePersistentState<Place | null>('pickup', null);
   const [notifications, setNotifications] = usePersistentState('notifications', true);
   const [theme, setTheme] = usePersistentState<Theme>('theme', 'system');
+  // With a real backend the session is restored asynchronously: hold the screens until we know who is signed in.
+  const [ready, setReady] = useState(backend.kind === 'mock');
   const orderRef = useRef(order);
   orderRef.current = order;
 
@@ -46,6 +40,29 @@ function useAppState() {
     patch(orderId, (o) => ({ offers: [...o.offers.filter((x) => x.providerId !== offer.providerId), offer] }));
     setChats((c) => ({ ...c, [offer.providerId]: [{ from: 'them', text: greeting }] }));
   };
+
+  /** Makes `account` the signed-in user and, with a real backend, replaces local data with the account's saved data. */
+  const signIn = async (account: User) => {
+    setUser(account);
+    const data = await backend.loadData();
+    if (!data) return;
+    setHistory(data.history);
+    setFavorites(data.favorites);
+    setOrder(data.order);
+    setChats({});
+  };
+
+  useEffect(() => {
+    if (backend.kind === 'mock') return;
+    backend.restoreSession()
+      .then(async (account) => {
+        if (account) return signIn(account);
+        // No session: nothing from an earlier account may be left on screen.
+        setUser(null); setOrder(null); setHistory([]); setFavorites([]);
+      })
+      .catch(() => setUser(null))
+      .finally(() => setReady(true));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Providers answer while the order is searching. Raising the price (a new round) restarts the search.
   useEffect(() => {
@@ -65,6 +82,11 @@ function useAppState() {
     if (order?.status !== 'completed') return;
     setHistory((h) => (h.some((x) => x.id === order.id) ? h : [order, ...h]));
   }, [order?.id, order?.status]);
+
+  // Keep the saved copy of the active order current. Progress ticks are not saved: they change twice a second.
+  useEffect(() => {
+    if (order && user) backend.saveOrder(order).catch(() => {});
+  }, [order?.id, order?.status, order?.offers, order?.price, order?.round, order?.agreed, order?.providerId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const createOrder = async (draft: Draft) => {
     const created = await backend.createOrder(draft);
@@ -86,6 +108,7 @@ function useAppState() {
     if (!order) return;
     setHistory((h) => [{ ...order, status: 'cancelled' }, ...h]);
     setOrder(null);
+    backend.saveOrder({ ...order, status: 'cancelled' }).catch(() => {});
   };
 
   const nextStage = () => {
@@ -100,6 +123,7 @@ function useAppState() {
     if (!order) return;
     setHistory((h) => h.map((x) => (x.id === order.id ? { ...x, rating: rating || undefined } : x)));
     setOrder(null);
+    backend.saveOrder({ ...order, rating: rating || undefined }).catch(() => {});
   };
 
   const sendMessage = (providerId: string, text: string, proposed?: number) => {
@@ -121,12 +145,32 @@ function useAppState() {
     });
   };
 
-  const toggleFavorite = (id: string) => setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
-  const logout = () => { setUser(null); setOrder(null); setChats({}); };
+  const toggleFavorite = (id: string) => {
+    const add = !favorites.includes(id);
+    setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
+    backend.setFavorite(id, add).catch(() => {});
+  };
+
+  const clearHistory = () => {
+    setHistory([]);
+    backend.clearHistory().catch(() => {});
+  };
+
+  const updateProfile = (next: User) => {
+    setUser(next);
+    backend.saveProfile(next).catch(() => {});
+  };
+
+  const logout = () => {
+    backend.signOut().catch(() => {});
+    setUser(null); setOrder(null); setChats({});
+    // With a real backend the saved data belongs to the account, so it must not stay on a shared device.
+    if (backend.kind !== 'mock') { setHistory([]); setFavorites([]); }
+  };
 
   return {
-    lang, setLang, t, money, user, setUser, logout, order, createOrder, raisePrice, acceptOffer, cancelOrder, nextStage, finishOrder, addOffer,
-    history, setHistory, favorites, toggleFavorite, chats, typing, sendMessage, pickup, setPickup, notifications, setNotifications, theme, setTheme,
+    lang, setLang, t, money, user, ready, signIn, updateProfile, logout, order, createOrder, raisePrice, acceptOffer, cancelOrder, nextStage, finishOrder, addOffer,
+    history, clearHistory, favorites, toggleFavorite, chats, typing, sendMessage, pickup, setPickup, notifications, setNotifications, theme, setTheme,
   };
 }
 
