@@ -4,7 +4,10 @@ import { expect, type Page } from '@playwright/test';
 export function trackErrors(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+  page.on('console', (m) => {
+    // Failed network requests (blocked map tiles in tests, flaky mobile data in real life) are logged by the browser itself.
+    if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(`console: ${m.text()}`);
+  });
   return errors;
 }
 

@@ -2,6 +2,7 @@ import type { Backend, Reply } from './backend';
 import { MIN_PRICE_SHARE, PROVIDERS, serviceById } from './data';
 import { counterOffer } from './negotiation';
 import { loadPersisted, savePersisted } from './persist';
+import { fetchRoute } from './routing';
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -37,6 +38,8 @@ export const mockBackend: Backend = {
       offers: [], round: 0, progress: 0, date: new Date().toISOString(),
     };
   },
+
+  route: fetchRoute,
 
   watchOffers(order, onOffer) {
     const service = serviceById(order.service)!;

@@ -5,7 +5,11 @@ const PORT = 4173;
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
-  workers: process.env.CI ? 1 : undefined,
+  // The map renders with software WebGL, which is CPU-hungry: too many parallel browsers starve each other.
+  workers: process.env.CI ? 1 : 2,
+  // Headroom for a cold start of the map (library chunk + software WebGL) on a busy machine.
+  timeout: 45_000,
+  expect: { timeout: 10_000 },
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
@@ -14,6 +18,8 @@ export default defineConfig({
     // The system Chrome (preinstalled on GitHub runners) keeps CI free of browser downloads.
     channel: 'chrome',
     ...devices['Pixel 7'],
+    // Headless Chrome needs software WebGL for the map; recent versions only allow it behind this flag.
+    launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },
   // Tests run against the production build, the same thing users get.
   webServer: {

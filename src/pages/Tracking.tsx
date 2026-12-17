@@ -1,33 +1,21 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Check, CircleCheck, FastForward, Flag, LoaderCircle, Phone, Star, Truck } from 'lucide-react';
-import MapView, { Pin, UserDot, type Marker } from '../components/MapView';
-import { Avatar, Button, card, ConfirmButton, CopyButton, cx, EmptyState, PageHeader, Rating } from '../components/ui';
+import { Pin, UserDot, type Marker } from '../components/map/markers';
+import { Avatar, Button, card, ConfirmButton, CopyButton, cx, EmptyState, PageHeader, Rating, Skeleton } from '../components/ui';
 import { providerById } from '../lib/data';
+import { along, midpoint } from '../lib/geo';
 import { useStore } from '../lib/store';
-import type { Point, Status } from '../lib/types';
+import type { Order, Status } from '../lib/types';
+import { useRoute } from '../lib/useRoute';
+
+const MapView = lazy(() => import('../components/map/MapView'));
 
 const STEPS: Status[] = ['searching', 'accepted', 'enroute', 'inprogress', 'completed'];
 
-function along(path: Point[], progress: number): { at: Point; rest: Point[] } {
-  const lengths = path.slice(1).map((p, i) => Math.hypot(p.x - path[i].x, p.y - path[i].y));
-  let left = lengths.reduce((a, b) => a + b, 0) * progress;
-  for (let i = 0; i < lengths.length; i++) {
-    if (left <= lengths[i] && lengths[i] > 0) {
-      const f = left / lengths[i];
-      const at = { x: path[i].x + (path[i + 1].x - path[i].x) * f, y: path[i].y + (path[i + 1].y - path[i].y) * f };
-      return { at, rest: [at, ...path.slice(i + 1)] };
-    }
-    left -= lengths[i];
-  }
-  const at = path[path.length - 1];
-  return { at, rest: [at] };
-}
-
 export default function Tracking() {
-  const { t, money, order, nextStage, finishOrder, cancelOrder } = useStore();
+  const { t, order } = useStore();
   const navigate = useNavigate();
-  const [stars, setStars] = useState(0);
 
   if (!order) {
     return (
@@ -38,19 +26,27 @@ export default function Tracking() {
     );
   }
   if (order.status === 'searching' || !order.providerId) return <Navigate to="/offers" replace />;
+  return <ActiveTracking order={order} providerId={order.providerId} />;
+}
 
-  const provider = providerById(order.providerId)!;
+function ActiveTracking({ order, providerId }: { order: Order; providerId: string }) {
+  const { t, money, nextStage, finishOrder, cancelOrder } = useStore();
+  const navigate = useNavigate();
+  const [stars, setStars] = useState(0);
+
+  const provider = providerById(providerId)!;
   const offer = order.offers.find((o) => o.providerId === provider.id)!;
   const { pickup, destination } = order;
-  // Drive along the provider's avenue first, then turn onto the customer's street.
-  const path = [provider, { x: provider.x, y: pickup.y }, pickup];
-  const { at, rest } = along(path, order.progress);
+  // Real roads: the provider drives to the customer, then (for a tow) on to the destination.
+  const toPickup = useRoute(provider, pickup) ?? [provider, pickup];
+  const toDestination = useRoute(pickup, destination);
+  const { at, rest } = along(toPickup, order.progress);
   const step = STEPS.indexOf(order.status);
   const eta = Math.max(1, Math.ceil(offer.eta * (1 - order.progress)));
   const markers: Marker[] = [
-    { id: 'me', x: pickup.x, y: pickup.y, label: pickup.name, node: <UserDot /> },
-    { id: 'p', x: at.x, y: at.y, label: provider.name, node: <Pin tone="accent"><Truck className="size-5" /></Pin> },
-    ...(destination ? [{ id: 'd', x: destination.x, y: destination.y, label: destination.name, node: <Pin tone="white"><Flag className="size-5" /></Pin> }] : []),
+    { id: 'me', lat: pickup.lat, lng: pickup.lng, label: pickup.name, node: <UserDot /> },
+    { id: 'p', lat: at.lat, lng: at.lng, label: provider.name, node: <Pin tone="accent"><Truck className="size-5" /></Pin> },
+    ...(destination ? [{ id: 'd', lat: destination.lat, lng: destination.lng, label: destination.name, node: <Pin tone="white"><Flag className="size-5" /></Pin> }] : []),
   ];
 
   return (
@@ -58,8 +54,10 @@ export default function Tracking() {
       <PageHeader title={`${t('tracking')} · ${order.id}`} to="/" />
       <div className="grid gap-3 lg:grid-cols-[1fr_380px]">
         <div className="h-72 overflow-hidden rounded-3xl border border-fg/5 lg:h-full lg:min-h-[560px]">
-          <MapView className="h-full w-full" center={{ x: (provider.x + pickup.x) / 2, y: (provider.y + pickup.y) / 2 }} markers={markers}
-            route={order.status === 'completed' ? undefined : rest} dashed={destination && [pickup, { x: destination.x, y: pickup.y }, destination]} />
+          <Suspense fallback={<Skeleton className="h-full w-full !rounded-none" />}>
+            <MapView className="h-full w-full" center={midpoint(provider, pickup)} fit={[provider, pickup, ...(destination ? [destination] : [])]} markers={markers}
+              route={order.status === 'completed' ? undefined : rest} dashed={toDestination} />
+          </Suspense>
         </div>
 
         <div className="min-w-0 space-y-3">

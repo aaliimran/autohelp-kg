@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { requestService, signInAsDemoClient, stored, trackErrors } from './helpers';
 
 interface StoredOrder { id: string; status: string; price: number; urgent: boolean; agreed?: number }
@@ -118,13 +118,13 @@ test('cancelling while a provider is typing causes no errors', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
-test('SOS opens an urgent tow order without waiting', async ({ page }) => {
+// That an urgent order skips the artificial delay is covered by a fake-timer unit test (mockBackend.test.ts):
+// wall-clock assertions here would measure how busy the machine is, not the app.
+test('SOS opens an urgent tow order', async ({ page }) => {
   await page.getByRole('button', { name: 'SOS' }).click();
   await expect(page.getByRole('link', { name: '112' })).toBeVisible();
-  const started = Date.now();
   await page.getByRole('button', { name: /Срочно вызвать эвакуатор/ }).click();
   await expect(page).toHaveURL(/\/offers$/);
-  expect(Date.now() - started).toBeLessThan(1500);
 
   await expect(page.getByText('Срочно', { exact: true })).toBeVisible();
   expect(await stored<StoredOrder>(page, 'order')).toMatchObject({ urgent: true, price: 1500 });

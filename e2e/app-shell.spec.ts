@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { signInAsDemoClient, stored } from './helpers';
 
 test.describe('theme', () => {

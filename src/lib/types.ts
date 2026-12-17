@@ -1,10 +1,10 @@
 export type ServiceId = 'tow' | 'battery' | 'tire' | 'fuel' | 'mechanic';
 export type Status = 'searching' | 'accepted' | 'enroute' | 'inprogress' | 'completed' | 'cancelled';
 
-export interface Point { x: number; y: number }
-export interface Place extends Point { id: string; name: string; address: string }
+export interface LatLng { lat: number; lng: number }
+export interface Place extends LatLng { id: string; name: string; address: string }
 
-export interface Provider extends Point {
+export interface Provider extends LatLng {
   id: string; name: string; rating: number; completed: number; distance: number; eta: number;
   tow: string; van: string; phone: string; hue: number;
 }

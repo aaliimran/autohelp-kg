@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronRight, LayoutDashboard, MapPin, Phone, Search, Siren, Truck, X } from 'lucide-react';
 import { Logo } from '../components/Layout';
-import MapView, { Pin, UserDot } from '../components/MapView';
+import { Pin, UserDot } from '../components/map/markers';
 import { Button, card, CopyButton, cx, field, IconButton, Sheet, Skeleton } from '../components/ui';
 import { PLACES, PROVIDERS, SERVICES, serviceById } from '../lib/data';
 import { useStore } from '../lib/store';
+
+// The map library is large, so it loads only when a screen with a map opens.
+const MapView = lazy(() => import('../components/map/MapView'));
 
 export default function Home() {
   const { t, money, pickup, setPickup, order, createOrder } = useStore();
@@ -14,14 +17,8 @@ export default function Home() {
   const [open, setOpen] = useState(false);
   const [sos, setSos] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [loading, setLoading] = useState(true);
   const here = pickup ?? PLACES[0];
   const results = PLACES.filter((p) => `${p.name} ${p.address}`.toLowerCase().includes(query.trim().toLowerCase()));
-
-  useEffect(() => {
-    const timer = setTimeout(() => setLoading(false), 700);
-    return () => clearTimeout(timer);
-  }, []);
 
   const urgentTow = () => {
     if (order) return navigate(order.status === 'searching' ? '/offers' : '/tracking');
@@ -65,10 +62,10 @@ export default function Home() {
 
       <div className="lg:grid lg:grid-cols-[1fr_360px] lg:gap-6">
         <div className="relative h-[52vh] min-h-80 overflow-hidden rounded-3xl border border-fg/5 lg:h-[calc(100dvh-13rem)]">
-          {loading ? <Skeleton className="h-full w-full !rounded-none" /> : (
+          <Suspense fallback={<Skeleton className="h-full w-full !rounded-none" />}>
             <MapView className="h-full w-full" center={here} markers={[
-              { id: 'me', x: here.x, y: here.y, label: t('you'), node: <UserDot /> },
-              ...PROVIDERS.map((p) => ({ id: p.id, x: p.x, y: p.y, label: `${p.name}, ${p.eta} ${t('min')}`, onClick: () => navigate(`/provider/${p.id}`), node: <Pin><Truck className="size-5" /></Pin> })),
+              { id: 'me', lat: here.lat, lng: here.lng, label: t('you'), node: <UserDot /> },
+              ...PROVIDERS.map((p) => ({ id: p.id, lat: p.lat, lng: p.lng, label: `${p.name}, ${p.eta} ${t('min')}`, onClick: () => navigate(`/provider/${p.id}`), node: <Pin><Truck className="size-5" /></Pin> })),
             ]}>
               <div className="absolute bottom-3 left-3 z-20 rounded-full border border-line bg-card/95 px-3 py-2 text-sm font-bold">
                 <span className="mr-2 inline-block size-2 rounded-full bg-accent" />{t('nearby')}: {PROVIDERS.length}
@@ -77,7 +74,7 @@ export default function Home() {
                 <Siren className="size-6" />{t('sos')}
               </button>
             </MapView>
-          )}
+          </Suspense>
         </div>
 
         <section className="mt-5 lg:mt-0">

@@ -166,6 +166,7 @@ export const dict = {
   servicesError: ['Выберите хотя бы одну услугу.', 'Select at least one service.', 'Кеминде бир кызмат тандаңыз.'],
   demoProviderLogin: ['Войти как демо-исполнитель', 'Continue as demo helper', 'Демо аткаруучу катары кирүү'],
   mapLabel: ['Карта Бишкека', 'Map of Bishkek', 'Бишкек картасы'],
+  mapUnavailable: ['Карта недоступна на этом устройстве', 'The map is unavailable on this device', 'Бул түзмөктө карта жеткиликсиз'],
   sosDescription: ['SOS: нужна срочная эвакуация', 'SOS: urgent tow needed', 'SOS: шашылыш эвакуатор керек'],
   // Mock provider chat. {eta} and {price} are filled in by t(key, vars).
   msgGreet: ['Здравствуйте! Буду у вас через {eta} мин. Моя цена: {price} сом.', 'Hello! I can be there in {eta} min. My price: {price} KGS.', 'Саламатсызбы! {eta} мүнөттө жетем. Баам: {price} сом.'],
