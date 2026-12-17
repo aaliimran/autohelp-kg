@@ -3,7 +3,7 @@ import { dict, interpolate, langIndex, type Key, type Lang } from '../i18n';
 import { backend } from './backend';
 import { SEED_HISTORY } from './data';
 import { usePersistentState } from './persist';
-import type { Message, Offer, Order, Place, ServiceId } from './types';
+import type { Draft, Message, Offer, Order, Place, ServiceId } from './types';
 
 export interface User {
   name: string;
@@ -12,8 +12,6 @@ export interface User {
   role: 'client' | 'provider';
   services?: ServiceId[];
 }
-
-export interface Draft { service: ServiceId; pickup: Place; destination?: Place; description: string; photo?: string; price: number; urgent?: boolean }
 
 export type Theme = 'system' | 'dark' | 'light';
 
@@ -32,7 +30,6 @@ function useAppState() {
   const [pickup, setPickup] = usePersistentState<Place | null>('pickup', null);
   const [notifications, setNotifications] = usePersistentState('notifications', true);
   const [theme, setTheme] = usePersistentState<Theme>('theme', 'system');
-  const [counter, setCounter] = usePersistentState('counter', 1043);
   const orderRef = useRef(order);
   orderRef.current = order;
 
@@ -69,11 +66,12 @@ function useAppState() {
     setHistory((h) => (h.some((x) => x.id === order.id) ? h : [order, ...h]));
   }, [order?.id, order?.status]);
 
-  const createOrder = (draft: Draft) => {
+  const createOrder = async (draft: Draft) => {
+    const created = await backend.createOrder(draft);
     setChats({});
     setTyping(null);
-    setCounter(counter + 1);
-    setOrder({ ...draft, id: `AH-${counter}`, urgent: !!draft.urgent, status: 'searching', offers: [], round: 0, progress: 0, date: new Date().toISOString() });
+    setOrder(created);
+    return created;
   };
 
   const raisePrice = (price: number) => order && patch(order.id, (o) => ({ price, round: o.round + 1 }));

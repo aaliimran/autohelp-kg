@@ -13,6 +13,7 @@ export default function Home() {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [sos, setSos] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [loading, setLoading] = useState(true);
   const here = pickup ?? PLACES[0];
   const results = PLACES.filter((p) => `${p.name} ${p.address}`.toLowerCase().includes(query.trim().toLowerCase()));
@@ -24,8 +25,11 @@ export default function Home() {
 
   const urgentTow = () => {
     if (order) return navigate(order.status === 'searching' ? '/offers' : '/tracking');
-    createOrder({ service: 'tow', pickup: here, destination: PLACES[6], description: t('sosDescription'), price: serviceById('tow')!.base, urgent: true });
-    navigate('/offers');
+    if (creating) return;
+    setCreating(true);
+    createOrder({ service: 'tow', pickup: here, destination: PLACES[6], description: t('sosDescription'), price: serviceById('tow')!.base, urgent: true })
+      .then(() => navigate('/offers'))
+      .catch(() => setCreating(false));
   };
 
   return (
@@ -101,7 +105,7 @@ export default function Home() {
             <div className="min-w-0 flex-1"><a href="tel:112" className="block select-all text-2xl font-extrabold">112</a><span className="text-sm text-muted">{t('sosCall')}</span></div>
             <CopyButton text="112" />
           </div>
-          <Button className="w-full !bg-danger !text-white" onClick={urgentTow}><Siren className="size-5" />{order ? t('openOrder') : `${t('sosTow')} · ${money(serviceById('tow')!.base)}`}</Button>
+          <Button className="w-full !bg-danger !text-white" loading={creating} onClick={urgentTow}><Siren className="size-5" />{order ? t('openOrder') : `${t('sosTow')} · ${money(serviceById('tow')!.base)}`}</Button>
         </Sheet>
       )}
     </>

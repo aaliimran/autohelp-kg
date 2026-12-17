@@ -1,7 +1,13 @@
 import type { Backend, Reply } from './backend';
 import { MIN_PRICE_SHARE, PROVIDERS, serviceById } from './data';
 import { counterOffer } from './negotiation';
+import { loadPersisted, savePersisted } from './persist';
 
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+const SMS_LATENCY_MS = 900;
+const ORDER_LATENCY_MS = 900;
+const FIRST_ORDER_NUMBER = 1043;
 const FIRST_OFFER_MS = 1800;
 const OFFER_GAP_MS = 1400;
 const TYPING_MS = 1300;
@@ -12,6 +18,26 @@ const JOB_DURATION_MS = 8000;
 
 /** In-browser simulation of providers: answers with timers and a fixed price list. */
 export const mockBackend: Backend = {
+  async requestCode() {
+    await delay(SMS_LATENCY_MS);
+  },
+
+  async verifyCode(_phone, code) {
+    await delay(SMS_LATENCY_MS);
+    if (!/^\d{4}$/.test(code)) throw new Error('Invalid code');
+  },
+
+  async createOrder(draft) {
+    // Urgent (SOS) requests skip the artificial latency: nobody should wait in an emergency.
+    if (!draft.urgent) await delay(ORDER_LATENCY_MS);
+    const number = loadPersisted('counter', FIRST_ORDER_NUMBER);
+    savePersisted('counter', number + 1);
+    return {
+      ...draft, id: `AH-${number}`, urgent: !!draft.urgent, status: 'searching',
+      offers: [], round: 0, progress: 0, date: new Date().toISOString(),
+    };
+  },
+
   watchOffers(order, onOffer) {
     const service = serviceById(order.service)!;
     if (order.price < service.base * MIN_PRICE_SHARE) return () => {};

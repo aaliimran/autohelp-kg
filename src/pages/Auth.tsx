@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Truck, Wrench } from 'lucide-react';
 import { Logo } from '../components/Layout';
 import { Button, card, cx, field } from '../components/ui';
+import { backend } from '../lib/backend';
 import { SERVICES } from '../lib/data';
 import { useStore } from '../lib/store';
 import type { ServiceId } from '../lib/types';
@@ -20,7 +21,7 @@ export default function Auth() {
   const [services, setServices] = useState<ServiceId[]>(['fuel', 'battery']);
   const [code, setCode] = useState('');
   const [error, setError] = useState<'nameError' | 'phoneError' | 'codeError' | 'carError' | 'servicesError' | null>(null);
-  const [busy, setBusy] = useState<'code' | 'enter' | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const toggleService = (id: ServiceId) => {
     setServices((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -37,21 +38,10 @@ export default function Auth() {
     navigate(userRole === 'provider' ? '/dashboard' : '/', { replace: true });
   };
 
-  useEffect(() => {
-    if (!busy) return;
-    const timer = setTimeout(() => {
-      setBusy(null);
-      if (busy === 'code') setStep('code');
-      else {
-        const defaultName = role === 'provider' ? 'Бакыт (Помощник)' : 'Айбек';
-        enter(mode === 'register' ? name.trim() : defaultName, `+996 ${phone}`, role, car.trim(), services);
-      }
-    }, 900);
-    return () => clearTimeout(timer);
-  }, [busy]);
-
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    const fullPhone = `+996 ${phone}`;
     if (step === 'phone') {
       if (mode === 'register' && !name.trim()) return setError('nameError');
       if (phone.replace(/\D/g, '').length !== 9) return setError('phoneError');
@@ -60,11 +50,27 @@ export default function Auth() {
         if (!services.length) return setError('servicesError');
       }
       setError(null);
-      setBusy('code');
+      setBusy(true);
+      try {
+        await backend.requestCode(fullPhone);
+        setStep('code');
+      } catch {
+        setError('phoneError');
+      } finally {
+        setBusy(false);
+      }
     } else {
       if (code.length !== 4) return setError('codeError');
       setError(null);
-      setBusy('enter');
+      setBusy(true);
+      try {
+        await backend.verifyCode(fullPhone, code);
+      } catch {
+        setBusy(false);
+        return setError('codeError');
+      }
+      const defaultName = role === 'provider' ? 'Бакыт (Помощник)' : 'Айбек';
+      enter(mode === 'register' ? name.trim() : defaultName, fullPhone, role, car.trim(), services);
     }
   };
 
@@ -171,7 +177,7 @@ export default function Auth() {
         )}
 
         {error && <p role="alert" className="text-sm text-danger">{t(error)}</p>}
-        <Button type="submit" className="w-full" loading={!!busy}>{step === 'phone' ? t('getCode') : t('confirm')}</Button>
+        <Button type="submit" className="w-full" loading={busy}>{step === 'phone' ? t('getCode') : t('confirm')}</Button>
       </form>
 
       <div className="grid gap-2">

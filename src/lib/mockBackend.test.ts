@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLACES, PROVIDERS } from './data';
 import { mockBackend } from './mockBackend';
-import type { Offer, Order } from './types';
+import type { Draft, Offer, Order } from './types';
 
 const makeOrder = (override: Partial<Order> = {}): Order => ({
   id: 'AH-1', service: 'battery', pickup: PLACES[0], description: '', price: 600, urgent: false,
@@ -108,6 +108,60 @@ describe('watchProgress', () => {
   it('cleans up its timer when stopped', () => {
     const { stop } = run(makeOrder({ status: 'enroute' }));
     stop();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('sign-in', () => {
+  it('takes a moment to send the code', async () => {
+    let sent = false;
+    void mockBackend.requestCode('+996 700 123 456').then(() => { sent = true; });
+    await vi.advanceTimersByTimeAsync(899);
+    expect(sent).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sent).toBe(true);
+  });
+
+  it('accepts a 4-digit code', async () => {
+    const result = mockBackend.verifyCode('+996 700 123 456', '1234');
+    await vi.advanceTimersByTimeAsync(900);
+    await expect(result).resolves.toBeUndefined();
+  });
+
+  it('rejects a code that is not 4 digits', async () => {
+    const result = mockBackend.verifyCode('+996 700 123 456', '12');
+    const assertion = expect(result).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(900);
+    await assertion;
+  });
+});
+
+describe('createOrder', () => {
+  const draft: Draft = { service: 'battery', pickup: PLACES[0], description: '', price: 600 };
+  const memory = new Map<string, string>();
+
+  beforeEach(() => {
+    memory.clear();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => { memory.set(key, value); },
+    });
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('numbers orders sequentially and starts them in the searching state', async () => {
+    const first = mockBackend.createOrder(draft);
+    await vi.advanceTimersByTimeAsync(900);
+    const second = mockBackend.createOrder(draft);
+    await vi.advanceTimersByTimeAsync(900);
+    expect((await first).id).toBe('AH-1043');
+    expect((await second).id).toBe('AH-1044');
+    expect(await first).toMatchObject({ status: 'searching', urgent: false, offers: [], round: 0, progress: 0 });
+  });
+
+  it('skips the artificial delay for urgent requests', async () => {
+    const order = await mockBackend.createOrder({ ...draft, urgent: true });
+    expect(order.urgent).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
   });
 });
