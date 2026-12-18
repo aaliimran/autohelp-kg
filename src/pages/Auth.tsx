@@ -20,7 +20,7 @@ export default function Auth() {
   const [car, setCar] = useState('');
   const [services, setServices] = useState<ServiceId[]>(['fuel', 'battery']);
   const [code, setCode] = useState('');
-  const [error, setError] = useState<'nameError' | 'phoneError' | 'codeError' | 'carError' | 'servicesError' | 'signInError' | null>(null);
+  const [error, setError] = useState<'nameError' | 'phoneError' | 'codeError' | 'carError' | 'servicesError' | 'signInError' | 'smsError' | null>(null);
   const [busy, setBusy] = useState(false);
 
   const toggleService = (id: ServiceId) => {
@@ -62,7 +62,8 @@ export default function Auth() {
         await backend.requestCode(fullPhone);
         setStep('code');
       } catch {
-        setError('phoneError');
+        // The number itself was already validated above, so this is the SMS service refusing, not a typo.
+        setError('smsError');
       } finally {
         setBusy(false);
       }
@@ -146,6 +147,7 @@ export default function Auth() {
               <input className="min-w-0 flex-1 bg-transparent py-3 outline-none" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="700 123 456" aria-label={t('phone')}
                 value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 9).replace(/(\d{3})(?=\d)/g, '$1 '))} />
             </label>
+            {backend.kind === 'supabase' && <p className="text-sm text-muted">{t('smsNotReady')}</p>}
 
             {mode === 'register' && role === 'provider' && (
               <div className="space-y-3 pt-1">

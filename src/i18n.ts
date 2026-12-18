@@ -120,6 +120,8 @@ export const dict = {
   demoLogin: ['Войти как демо-пользователь', 'Continue as demo user', 'Демо колдонуучу катары кирүү'],
   phoneError: ['Введите 9 цифр номера.', 'Enter 9 digits.', '9 санды жазыңыз.'],
   nameError: ['Введите имя.', 'Enter your name.', 'Атыңызды жазыңыз.'],
+  smsError: ['Не удалось отправить код. Вход по номеру пока недоступен: нажмите «Войти как демо-пользователь».', 'Could not send the code. Phone sign-in is not available yet: use “Continue as demo user”.', 'Код жөнөтүлгөн жок. Телефон менен кирүү азырынча жеткиликсиз: «Демо колдонуучу катары кирүү» баскычын басыңыз.'],
+  smsNotReady: ['Вход по номеру пока в тестовом режиме: SMS не отправляются. Чтобы попробовать приложение, нажмите «Войти как демо-пользователь».', 'Phone sign-in is still in test mode: no SMS messages are sent. To try the app, use “Continue as demo user”.', 'Телефон менен кирүү азырынча сыноо режиминде: SMS жөнөтүлбөйт. Колдонмону байкап көрүү үчүн «Демо колдонуучу катары кирүү» баскычын басыңыз.'],
   signInError: ['Не удалось войти. Попробуйте ещё раз.', 'Could not sign in. Please try again.', 'Кире алган жокпуз. Кайра аракет кылыңыз.'],
   smsHint: ['Код придёт по SMS.', 'The code arrives by SMS.', 'Код SMS аркылуу келет.'],
   codeError: ['Введите код из {n} цифр.', 'Enter the {n}-digit code.', '{n} сандан турган кодду киргизиңиз.'],

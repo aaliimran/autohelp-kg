@@ -56,3 +56,11 @@ test.describe('provider role', () => {
     }
   });
 });
+
+test.describe('browser-only mode', () => {
+  test('does not mention SMS being unavailable, because here any code works', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByLabel('Телефон')).toBeVisible();
+    await expect(page.getByText(/SMS не отправляются/)).toHaveCount(0);
+  });
+});

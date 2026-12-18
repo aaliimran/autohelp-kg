@@ -93,3 +93,17 @@ test('another visitor sees none of it, and signing out wipes the account from th
   await first.goto('/history');
   await expect(first.getByText('Здесь пока пусто')).toBeVisible();
 });
+
+test('phone sign-in says plainly that it is not available yet, instead of blaming the number', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText(/SMS не отправляются/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Регистрация', exact: true }).click();
+  await page.getByLabel('Имя').fill('Тест');
+  await page.getByLabel('Телефон').fill('700000001'); // a well-formed 9-digit number
+  await page.getByRole('button', { name: 'Получить код' }).click();
+
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('Вход по номеру пока недоступен');
+  await expect(alert).not.toContainText('9 цифр'); // the number is fine; the SMS service is what refused
+});
