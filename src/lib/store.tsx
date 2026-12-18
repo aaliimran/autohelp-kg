@@ -161,8 +161,9 @@ function useAppState() {
     backend.saveProfile(next).catch(() => {});
   };
 
-  const logout = () => {
-    backend.signOut().catch(() => {});
+  const logout = async () => {
+    // Wait for the session to be gone before showing the signed-out screen, so a reload cannot bring it back.
+    await backend.signOut().catch(() => {});
     setUser(null); setOrder(null); setChats({});
     // With a real backend the saved data belongs to the account, so it must not stay on a shared device.
     if (backend.kind !== 'mock') { setHistory([]); setFavorites([]); }

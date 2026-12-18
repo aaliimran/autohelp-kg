@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { mockBackend } from '../mockBackend';
 import { PLACES } from '../data';
 import type { Order, ProfileInput } from '../types';
-import { createSupabaseBackend } from './backend';
+import { AUTH_STORAGE_KEY, createSupabaseBackend } from './backend';
 
 type Result = { data?: unknown; error?: { message: string } | null };
 
@@ -115,10 +115,26 @@ describe('sign-in', () => {
     expect(await createSupabaseBackend(without.client, mockBackend).restoreSession()).toBeNull();
   });
 
-  it('signs out', async () => {
+  it('signs out this device', async () => {
     const { client, auth } = fakeClient();
     await createSupabaseBackend(client, mockBackend).signOut();
-    expect(auth.signOut).toHaveBeenCalled();
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it('removes the stored session even when the server cannot be reached, so a reload cannot sign the person back in', async () => {
+    const stored = new Map([[AUTH_STORAGE_KEY, '{"access_token":"secret"}']]);
+    vi.stubGlobal('localStorage', { removeItem: (key: string) => { stored.delete(key); } });
+    const { client } = fakeClient({ auth: { signOut: vi.fn(async () => { throw new TypeError('Failed to fetch'); }) } });
+    await expect(createSupabaseBackend(client, mockBackend).signOut()).rejects.toThrow('Failed to fetch');
+    expect(stored.has(AUTH_STORAGE_KEY)).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it('does not fail when the browser storage is unavailable', async () => {
+    vi.stubGlobal('localStorage', { removeItem: () => { throw new Error('blocked'); } });
+    const { client } = fakeClient();
+    await expect(createSupabaseBackend(client, mockBackend).signOut()).resolves.toBeUndefined();
+    vi.unstubAllGlobals();
   });
 });
 

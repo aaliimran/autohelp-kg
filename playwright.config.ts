@@ -27,5 +27,8 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // The regular scenarios assume the browser-only mode, so a developer's .env.local must not leak into the build.
+    // Only the Supabase scenarios (SUPABASE_E2E=1) use the real project.
+    env: process.env.SUPABASE_E2E ? {} : { VITE_SUPABASE_URL: '', VITE_SUPABASE_ANON_KEY: '' },
   },
 });

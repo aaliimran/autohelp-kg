@@ -11,6 +11,9 @@ const CODE_LENGTH = 6;
 
 const FINISHED = ['completed', 'cancelled'];
 
+/** Where the session is kept in the browser. Fixed, so that signing out can always remove it. */
+export const AUTH_STORAGE_KEY = 'autohelp-auth';
+
 /** Throws when a Supabase call failed, so callers can use plain try/catch. */
 function check(error: { message: string } | null) {
   if (error) throw new Error(error.message);
@@ -80,7 +83,13 @@ export function createSupabaseBackend(client: SupabaseClient, base: Backend): Ba
     },
 
     async signOut() {
-      await client.auth.signOut();
+      try {
+        await client.auth.signOut({ scope: 'local' });
+      } finally {
+        // supabase-js removes the session only after the server answers. If that fails (no network) or the page is
+        // reloaded first, the person would still be signed in, so the stored session is always removed here.
+        try { localStorage.removeItem(AUTH_STORAGE_KEY); } catch { /* storage unavailable: nothing to remove */ }
+      }
     },
 
     async saveProfile(user) {

@@ -26,8 +26,8 @@ export const LEGAL: Record<LegalDocId, Record<'ru' | 'en', LegalDoc>> = {
           '• Настройки (язык, тема) и служебные данные, без которых сайт не работает.',
         ] },
         { title: 'Где хранятся данные', body: [
-          'В демонстрационном режиме всё хранится только в вашем браузере (localStorage). Очистка данных браузера удаляет всё.',
-          'Если подключено облачное хранение, профиль, заказы и избранное сохраняются в базе Supabase. Доступ к строкам ограничен правилами базы: каждый пользователь видит только свои данные. При выходе из аккаунта копия данных на устройстве стирается.',
+          'Профиль, заказы и избранное хранятся в облачной базе Supabase. Доступ к строкам ограничен правилами базы: каждый пользователь видит только свои данные. При выходе из аккаунта копия данных на устройстве стирается.',
+          'Язык, тема и отметка о прочитанной подсказке хранятся только в вашем браузере (localStorage). Если приложение запущено без подключения к базе (например, при разработке), всё хранится только в браузере.',
         ] },
         { title: 'Какие сервисы получают данные', body: [
           '• Vercel (хостинг): технические журналы запросов, включая IP-адрес. Через его функцию проходит поиск адресов.',
@@ -35,7 +35,7 @@ export const LEGAL: Record<LegalDocId, Record<'ru' | 'en', LegalDoc>> = {
           '• Сервер маршрутов OSRM: начало и конец маршрута, координаты округлены примерно до 110 м.',
           '• Поиск адресов Photon: текст запроса и центр карты с точностью около 1 км. Запрос идёт с нашего сервера, ваш IP-адрес до Photon не доходит.',
           '• Google Fonts: загрузка шрифта, при этом Google получает ваш IP-адрес.',
-          '• Supabase: база данных и вход, если облачное хранение подключено.',
+          '• Supabase: база данных и вход (профиль, заказы, избранное).',
           '• Поставщик SMS: номер телефона для отправки кода, если он подключён.',
           '• Telegram: если вы напишете в поддержку, действуют правила Telegram.',
         ] },
@@ -44,7 +44,7 @@ export const LEGAL: Record<LegalDocId, Record<'ru' | 'en', LegalDoc>> = {
         ] },
         { title: 'Чего мы не делаем', body: ['Мы не продаём данные, не показываем рекламу и не подключали аналитику или трекеры.'] },
         { title: 'Сколько хранятся данные', body: [
-          'В демонстрационном режиме пока вы не очистите браузер. В облачном режиме пока вы не попросите удалить аккаунт. Историю заказов можно очистить в Настройках.',
+          'Пока вы не попросите удалить аккаунт. Демо-аккаунты создаются без телефона и могут быть удалены без предупреждения. Историю заказов можно очистить в Настройках.',
         ] },
         { title: 'Ваши права', body: [
           'Вы можете изменить имя и автомобиль в Профиле, очистить историю заказов в Настройках и попросить удалить аккаунт и все связанные данные через поддержку.',
@@ -76,8 +76,8 @@ export const LEGAL: Record<LegalDocId, Record<'ru' | 'en', LegalDoc>> = {
           '• Settings (language, theme) and technical data the site needs to work.',
         ] },
         { title: 'Where data is stored', body: [
-          'In demo mode everything is stored only in your browser (localStorage). Clearing the browser data removes it all.',
-          'If cloud storage is connected, the profile, orders and favourites are saved in a Supabase database. Row access rules make sure each user can only see their own data. When you sign out, the copy on your device is erased.',
+          'The profile, orders and favourites are stored in a Supabase cloud database. Row access rules make sure each user can only see their own data. When you sign out, the copy on your device is erased.',
+          'Language, theme and the “hint already read” mark are stored only in your browser (localStorage). If the app runs without a database connection (for example during development), everything is stored only in the browser.',
         ] },
         { title: 'Which services receive data', body: [
           '• Vercel (hosting): technical request logs, including the IP address. Address search goes through its function.',
@@ -85,7 +85,7 @@ export const LEGAL: Record<LegalDocId, Record<'ru' | 'en', LegalDoc>> = {
           '• The OSRM routing server: the start and end of a route, with coordinates rounded to about 110 m.',
           '• Photon address search: the search text and the map centre to about 1 km. The request is made from our server, so your IP address does not reach Photon.',
           '• Google Fonts: loading the font, during which Google receives your IP address.',
-          '• Supabase: the database and sign-in, if cloud storage is connected.',
+          '• Supabase: the database and sign-in (profile, orders, favourites).',
           '• The SMS provider: the phone number, to send the code, if one is connected.',
           '• Telegram: if you write to support, Telegram’s own rules apply.',
         ] },
@@ -94,7 +94,7 @@ export const LEGAL: Record<LegalDocId, Record<'ru' | 'en', LegalDoc>> = {
         ] },
         { title: 'What we do not do', body: ['We do not sell data, show ads, or use analytics or trackers.'] },
         { title: 'How long data is kept', body: [
-          'In demo mode, until you clear the browser. In cloud mode, until you ask for the account to be deleted. You can clear your order history in Settings.',
+          'Until you ask for the account to be deleted. Demo accounts are created without a phone number and may be deleted without notice. You can clear your order history in Settings.',
         ] },
         { title: 'Your rights', body: [
           'You can change your name and car in the Profile, clear the order history in Settings, and ask support to delete your account and all related data.',

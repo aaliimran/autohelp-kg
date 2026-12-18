@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { mockBackend } from './mockBackend';
 import type { CounterKind } from './negotiation';
-import { createSupabaseBackend } from './supabase/backend';
+import { AUTH_STORAGE_KEY, createSupabaseBackend } from './supabase/backend';
 import type { AccountData, Draft, LatLng, Offer, Order, Place, ProfileInput, User } from './types';
 
 /** What a provider answers. `askPrice` means the customer did not propose a price. */
@@ -61,5 +61,5 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
  * otherwise everything is simulated in the browser. Providers are simulated either way.
  */
 export const backend: Backend = SUPABASE_URL && SUPABASE_ANON_KEY
-  ? createSupabaseBackend(createClient(SUPABASE_URL, SUPABASE_ANON_KEY), mockBackend)
+  ? createSupabaseBackend(createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: AUTH_STORAGE_KEY } }), mockBackend)
   : mockBackend;
