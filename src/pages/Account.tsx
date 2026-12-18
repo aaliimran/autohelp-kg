@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, ChevronRight, ClipboardList, ExternalLink, Globe, Heart, LayoutDashboard, LogOut, Palette, Send, Settings as Cog, Star } from 'lucide-react';
+import { Bell, ChevronRight, ClipboardList, ExternalLink, FileText, Globe, Heart, LayoutDashboard, LogOut, Palette, Send, Settings as Cog, ShieldCheck, Star } from 'lucide-react';
 import { Avatar, Button, card, ConfirmButton, cx, EmptyState, field, IconButton, PageHeader, Rating } from '../components/ui';
 import { PLACES, providerById, serviceById, SUPPORT_URL } from '../lib/data';
 import { estimateTrip } from '../lib/geo';
@@ -161,6 +161,10 @@ export function Settings() {
         <Bell className="size-5 text-accent" /><span className="flex-1">{t('notifications')}</span>
         <span className={cx('flex h-7 w-12 rounded-full p-1 transition', notifications ? 'bg-accent' : 'bg-line')}><span className={cx('size-5 rounded-full bg-white shadow transition', notifications && 'translate-x-5')} /></span>
       </button>
+      <nav aria-label={`${t('terms')}, ${t('privacy')}`} className={cx(card, 'divide-y divide-line px-4')}>
+        <Link to="/terms" className="flex items-center gap-3 py-4 font-bold"><FileText className="size-5 text-accent" />{t('terms')}<ChevronRight className="ml-auto size-5 text-muted" /></Link>
+        <Link to="/privacy" className="flex items-center gap-3 py-4 font-bold"><ShieldCheck className="size-5 text-accent" />{t('privacy')}<ChevronRight className="ml-auto size-5 text-muted" /></Link>
+      </nav>
       {history.length > 0 && <ConfirmButton className="w-full" label={t('clearHistory')} confirmLabel={t('confirm') + '?'} onConfirm={clearHistory} />}
       <Button variant="ghost" className="w-full" onClick={logout}><LogOut className="size-5" />{t('logout')}</Button>
     </Wrap>

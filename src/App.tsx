@@ -7,6 +7,7 @@ import Auth from './pages/Auth';
 import Chat from './pages/Chat';
 import Dashboard from './pages/Dashboard';
 import Home from './pages/Home';
+import Legal from './pages/Legal';
 import Offers from './pages/Offers';
 import ProviderProfile from './pages/ProviderProfile';
 import Request from './pages/Request';
@@ -42,6 +43,8 @@ function Screens() {
     return (
       <Routes>
         <Route path="/login" element={<Auth />} />
+        <Route path="/terms" element={<div className="px-4 py-6"><Legal doc="terms" /></div>} />
+        <Route path="/privacy" element={<div className="px-4 py-6"><Legal doc="privacy" /></div>} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     );
@@ -53,6 +56,8 @@ function Screens() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/terms" element={<Legal doc="terms" />} />
+          <Route path="/privacy" element={<Legal doc="privacy" />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </Layout>
@@ -72,6 +77,8 @@ function Screens() {
         <Route path="/profile" element={<Profile />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/terms" element={<Legal doc="terms" />} />
+        <Route path="/privacy" element={<Legal doc="privacy" />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Layout>

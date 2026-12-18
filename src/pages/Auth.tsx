@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Truck, Wrench } from 'lucide-react';
 import { Logo } from '../components/Layout';
 import { Button, card, cx, field } from '../components/ui';
@@ -196,6 +196,10 @@ export default function Auth() {
         <Button variant="secondary" disabled={busy} onClick={() => continueAsGuest('client')}>{t('demoLogin')}</Button>
         <Button variant="ghost" disabled={busy} onClick={() => continueAsGuest('provider')}>{t('demoProviderLogin')}</Button>
       </div>
+
+      <p className="text-center text-xs leading-relaxed text-muted">
+        {t('consentBefore')} <Link to="/terms" className="font-bold text-accent underline">{t('terms')}</Link> {t('consentAnd')} <Link to="/privacy" className="font-bold text-accent underline">{t('privacy')}</Link>.
+      </p>
     </div>
   );
 }

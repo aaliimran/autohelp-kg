@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronRight, LayoutDashboard, LoaderCircle, LocateFixed, Phone, Siren, Truck } from 'lucide-react';
+import { BatteryCharging, ChevronRight, CircleDot, LayoutDashboard, LoaderCircle, LocateFixed, Phone, Siren, Truck } from 'lucide-react';
 import { Logo } from '../components/Layout';
 import { Pin, UserDot } from '../components/map/markers';
 import PlaceField from '../components/PlaceField';
@@ -8,10 +8,18 @@ import { Button, card, CopyButton, cx, IconButton, Sheet, Skeleton } from '../co
 import type { Key } from '../i18n';
 import { PLACES, PROVIDERS, SERVICES, serviceById } from '../lib/data';
 import { estimateTrip, isInBishkek } from '../lib/geo';
+import { usePersistentState } from '../lib/persist';
 import { useStore } from '../lib/store';
 
 // The map library is large, so it loads only when a screen with a map opens.
 const MapView = lazy(() => import('../components/map/MapView'));
+
+// The three situations that account for most calls: one tap and the request form is open.
+const QUICK = [
+  { to: '/request/battery?issue=noStart', icon: BatteryCharging, label: 'quickNoStart' },
+  { to: '/request/tire', icon: CircleDot, label: 'quickTire' },
+  { to: '/request/tow', icon: Truck, label: 'quickTow' },
+] as const;
 
 export default function Home() {
   const { t, money, pickup, setPickup, order, createOrder } = useStore();
@@ -20,6 +28,7 @@ export default function Home() {
   const [creating, setCreating] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<Key | null>(null);
+  const [onboarded, setOnboarded] = usePersistentState('onboarded', false);
   const here = pickup ?? PLACES[0];
 
   const urgentTow = () => {
@@ -62,6 +71,31 @@ export default function Home() {
       </div>
       <h1 className="mb-4 text-[1.7rem] font-extrabold leading-tight tracking-tight md:text-4xl">{t('greeting')}</h1>
 
+      {!onboarded && (
+        <section aria-label={t('howTitle')} className={cx(card, 'mb-4 p-4')}>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="font-extrabold">{t('howTitle')}</h2>
+            <Button variant="secondary" className="!min-h-9 !px-3 text-sm" onClick={() => setOnboarded(true)}>{t('gotIt')}</Button>
+          </div>
+          <ol className="space-y-1.5 text-sm text-muted">
+            {(['how1', 'how2', 'how3'] as const).map((key, i) => (
+              <li key={key} className="flex gap-2">
+                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent/15 text-xs font-bold text-accent">{i + 1}</span>{t(key)}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <div role="group" aria-label={t('quickTitle')} className="mb-3 grid grid-cols-3 gap-2">
+        {QUICK.map(({ to, icon: Icon, label }) => (
+          <Link key={to} to={to} className={cx(card, 'flex min-h-24 flex-col items-center justify-center gap-2 px-2 py-3 text-center transition hover:border-accent/50 active:scale-[.98]')}>
+            <span className="grid size-11 place-items-center rounded-2xl bg-accent/10 text-accent"><Icon className="size-6" /></span>
+            <span className="text-sm font-extrabold leading-tight">{t(label)}</span>
+          </Link>
+        ))}
+      </div>
+
       <PlaceField className="z-30 mb-3" value={here} onSelect={setPickup} near={here} ariaLabel={t('searchPlace')}
         trailing={(
           <IconButton label={t('useMyLocation')} className="!absolute right-1 top-0.5 !border-0 !bg-transparent" disabled={locating} onClick={locate}>
@@ -71,7 +105,7 @@ export default function Home() {
       {locateError && <p role="alert" className="-mt-1 mb-3 text-sm text-danger">{t(locateError)}</p>}
 
       <div className="lg:grid lg:grid-cols-[1fr_360px] lg:gap-6">
-        <div className="relative h-[52vh] min-h-80 overflow-hidden rounded-3xl border border-fg/5 lg:h-[calc(100dvh-13rem)]">
+        <div className="relative h-[48vh] min-h-80 overflow-hidden rounded-3xl border border-fg/5 lg:h-[calc(100dvh-13rem)]">
           <Suspense fallback={<Skeleton className="h-full w-full !rounded-none" />}>
             <MapView className="h-full w-full" center={here} markers={[
               { id: 'me', lat: here.lat, lng: here.lng, label: t('you'), node: <UserDot /> },

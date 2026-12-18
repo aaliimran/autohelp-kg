@@ -95,7 +95,7 @@ test.describe('theme and fallbacks', () => {
     await signInAsDemoClient(page);
     await expect(page.getByText('Карта недоступна на этом устройстве')).toBeVisible();
     await expect(page.getByRole('button', { name: 'SOS' })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Эвакуатор/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Эвакуатор/ }).first()).toBeVisible();
     expect(errors.filter((e) => e.startsWith('pageerror'))).toEqual([]);
   });
 });

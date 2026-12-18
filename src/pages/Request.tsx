@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Camera, ClipboardList, Flag, MapPin, Search, Trash2 } from 'lucide-react';
 import PlaceField from '../components/PlaceField';
 import { Button, card, cx, EmptyState, field, PageHeader, PriceStepper } from '../components/ui';
@@ -17,7 +17,9 @@ function Form({ id }: { id: ServiceId }) {
   const { t, money, pickup, setPickup, order, createOrder } = useStore();
   const navigate = useNavigate();
   const { icon: Icon, base } = serviceById(id)!;
-  const [description, setDescription] = useState('');
+  const [params] = useSearchParams();
+  // The "won't start" quick button opens this form with the problem already described.
+  const [description, setDescription] = useState(() => (params.get('issue') === 'noStart' ? t('issueNoStart') : ''));
   const [photo, setPhoto] = useState<string>();
   const [photoError, setPhotoError] = useState(false);
   const [price, setPrice] = useState<number>(base);
@@ -111,6 +113,7 @@ function Form({ id }: { id: ServiceId }) {
           <span className="text-sm text-muted">{t('recommended')}: {money(base)}</span>
         </div>
         <PriceStepper value={price} onChange={(n) => { setPrice(n); setError(false); }} label={t('yourPrice')} />
+        <p className="text-sm text-muted">{t('priceHint')}</p>
         {error && <p role="alert" className="text-sm text-danger">{t('priceError')}</p>}
         {id === 'fuel' && <p className="text-sm text-muted">{t('fuelNote')}</p>}
       </div>
