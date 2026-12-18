@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { signInAsDemoClient, stored } from './helpers';
+import { signInAsDemoClient, signInAsDemoProvider, stored } from './helpers';
 
 test.describe('theme', () => {
   test('follows the system theme by default', async ({ page }) => {
@@ -63,4 +63,18 @@ test.describe('installable app', () => {
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('button', { name: 'Получить код' })).toBeVisible();
   });
+});
+
+test.describe('support', () => {
+  for (const [who, signIn] of [['client', signInAsDemoClient], ['provider', signInAsDemoProvider]] as const) {
+    test(`the ${who} profile links to the Telegram support bot`, async ({ page }) => {
+      await signIn(page);
+      await page.goto('/profile');
+      const link = page.getByRole('link', { name: /Поддержка/ });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute('href', 'https://t.me/RoadHelpSupport_bot');
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', /noopener/); // the opened page must not get access to ours
+    });
+  }
 });

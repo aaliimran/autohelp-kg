@@ -168,6 +168,8 @@ export const dict = {
   servicesError: ['Выберите хотя бы одну услугу.', 'Select at least one service.', 'Кеминде бир кызмат тандаңыз.'],
   demoProviderLogin: ['Войти как демо-исполнитель', 'Continue as demo helper', 'Демо аткаруучу катары кирүү'],
   mapLabel: ['Карта Бишкека', 'Map of Bishkek', 'Бишкек картасы'],
+  support: ['Поддержка', 'Support', 'Колдоо'],
+  supportHint: ['Написать в Telegram', 'Chat on Telegram', 'Telegram аркылуу жазуу'],
   mapUnavailable: ['Карта недоступна на этом устройстве', 'The map is unavailable on this device', 'Бул түзмөктө карта жеткиликсиз'],
   useMyLocation: ['Использовать моё местоположение', 'Use my location', 'Менин жайгашкан жеримди колдонуу'],
   myLocation: ['Моё местоположение', 'My location', 'Менин жайгашкан жерим'],

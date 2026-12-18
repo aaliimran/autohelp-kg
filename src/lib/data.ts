@@ -11,6 +11,9 @@ export const SERVICES = [
 
 export const serviceById = (id: string) => SERVICES.find((s) => s.id === id);
 
+/** The Telegram bot where users can ask for help with the app or an order. */
+export const SUPPORT_URL = 'https://t.me/RoadHelpSupport_bot';
+
 /** Providers ignore requests priced below this share of the service's usual rate. */
 export const MIN_PRICE_SHARE = 0.4;
 export const isServiceId = (id: string): id is ServiceId => SERVICES.some((s) => s.id === id);

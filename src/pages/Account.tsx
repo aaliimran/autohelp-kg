@@ -1,8 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, ChevronRight, ClipboardList, Globe, Heart, LayoutDashboard, LogOut, Palette, Settings as Cog, Star } from 'lucide-react';
+import { Bell, ChevronRight, ClipboardList, ExternalLink, Globe, Heart, LayoutDashboard, LogOut, Palette, Send, Settings as Cog, Star } from 'lucide-react';
 import { Avatar, Button, card, ConfirmButton, cx, EmptyState, field, IconButton, PageHeader, Rating } from '../components/ui';
-import { PLACES, providerById, serviceById } from '../lib/data';
+import { PLACES, providerById, serviceById, SUPPORT_URL } from '../lib/data';
 import { estimateTrip } from '../lib/geo';
 import { useStore } from '../lib/store';
 import type { Key, Lang } from '../i18n';
@@ -58,6 +58,11 @@ export function Profile() {
         {links.map(({ to, icon: Icon, label }) => (
           <Link key={to} to={to} className="flex items-center gap-3 py-4 font-bold"><Icon className="size-5 text-accent" />{label}<ChevronRight className="ml-auto size-5 text-muted" /></Link>
         ))}
+        <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 py-4 font-bold">
+          <Send className="size-5 text-accent" />
+          <span className="min-w-0"><span className="block">{t('support')}</span><span className="block text-sm font-semibold text-muted">{t('supportHint')}</span></span>
+          <ExternalLink className="ml-auto size-5 text-muted" />
+        </a>
       </nav>
       <Button variant="danger" className="w-full" onClick={logout}><LogOut className="size-5" />{t('logout')}</Button>
     </Wrap>
